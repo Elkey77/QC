@@ -3058,6 +3058,7 @@
                 </div>
                 <div class="dnr-bad-pod-info-row">
                   <span><span class="field-label">POD:</span> <span class="field-value">${escapeHtml(r.podLocation || "-")}</span></span>
+                  <span><span class="field-label">System:</span> <span class="field-value">${escapeHtml((r.systemDeliveryLocation || "").trim() || "-")}</span></span>
                   ${resultText ? `<span><span class="field-label">Result:</span> <span class="field-value">${escapeHtml(resultText)}</span></span>` : ""}
                 </div>
                 <div class="dnr-bad-pod-info-row">
