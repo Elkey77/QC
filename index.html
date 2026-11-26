@@ -753,7 +753,7 @@
                 <div class="rules-card">
                     <h3>Shipping-Signed Data Cleaning Logic</h3>
                     <ol>
-                        <li><strong>Pre-Filter BAW &amp; Exclude Lost on Upload</strong>: 文件读取后第一时间仅保留 <strong>Delivery outlet</strong> 包含 <code>"BAW"</code> 且 <strong>Latest scanning point</strong> 包含 <code>"BAW"</code>、<code>"ST"</code> 或 <code>"Yoyi"</code>（不区分大小写）的数据，同时<strong>全局剔除 <code>Latest problem reason / 最新问题件原因</code> 包含 <code>"lost"</code> 的记录</strong>（不计入签收率及任何下游统计），大幅提升大文件解析与合并速度。</li>
+                        <li><strong>Pre-Filter BAW &amp; Exclude Lost on Upload</strong>: 文件读取后第一时间仅保留 <strong>Delivery outlet</strong> 包含 <code>"BAW"</code> 且 <strong>Latest scanning point</strong> 包含 <code>"BAW"</code>、<code>"ST"</code> 或 <code>"Yoyi"</code>（不区分大小写）的数据，同时<strong>全局剔除 <code>Latest problem reason / 最新问题件原因</code> 包含 <code>"lost"</code> 的记录</strong>（不计入签收率及任何下游统计），并自动忽略/丢弃其余多余未用字段，大幅提升大文件解析与多表合并速度。</li>
                         <li><strong>48h Shipping records (中文) 兼容与映射</strong>:
                             <ul>
                                 <li><strong>单 Sheet / 超大文件（&gt;100M）极速流式筛除</strong>：中文表含 3 个 Sheet，解析时直接锁定 Sheet 2 <code>"组件1"</code> 并跳过其余 Sheet；若上传文件大于 100MB，优先采用原生流式解压逐行极速筛除（不将整表载入内存），仅保留命中记录后再执行后续全部业务逻辑处理。</li>
@@ -803,7 +803,7 @@
                                 <li>Maps <code>Station</code>: if latest scan type is <code>"Shipping HUB"</code> or <code>"Outgoing Scan"</code> &rarr; <code>Delivery outlet</code>; else &rarr; <code>Latest scanning point</code> (with STUTTGART/DE-HQ fallback to Delivery outlet). <strong>Only records whose mapped <code>station</code> contains <code>"BAW"</code> are kept across all sheets.</strong></li>
                                 <li>Exports as <code>Pending.xlsx</code> with two sheets:
                                     <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                        <li><strong>Sheet 1 (<code>detail</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd</code>，其余留空。</li>
+                                        <li><strong>Sheet 1 (<code>detail</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd</code>，其余留空。</li>
                                         <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>detail</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
                                     </ul>
                                 </li>
@@ -813,7 +813,7 @@
                         </li>
                         <li><strong>export PUDO</strong>:
                             <ul>
-                                <li>筛选上传的 <strong>48h Shipping records</strong> 中 <code>Delivery outlet</code> 包含 <code>"BAW"</code> 且 <code>Latest scan type = "Scan Inbound parcel"</code> 的包裹。</li>
+                                <li>筛选上传的 <strong>48h Shipping records</strong> 中 <code>Delivery outlet</code> 包含 <code>"BAW"</code> 且 <code>Latest scan type</code> 为 <code>"220"</code> 或 <code>"Scan Inbound parcel"</code> 的包裹。</li>
                                 <li>导出 <code>PUDO.xlsx</code>（Sheet: <code>PUDO</code>），包含 7 列：<code>PUDO InBound Date</code>（取 <code>Latest scan time</code>，格式化为 <code>mm/dd</code>）、<code>station</code>（取 <code>Delivery outlet</code>）、<code>PUDO</code>（取 <code>Latest scanning point</code>）、<code>waybill</code>（取 <code>Waybill Number</code>）、<code>client</code>（优先取上传表中的客户列值，缺失或乱码时按运单号前缀推导）、<code>postcode</code>（取 <code>Receiving postal code</code>）、<code>PUDO stay days</code>（<code>now - PUDO InBound Date</code>，精确到天）。</li>
                             </ul>
                         </li>
@@ -1220,11 +1220,11 @@
             return lower === "outgoing scan" || lower === "out going scan";
         }
 
-        // Global Helper: Check if a scan type is Scan Inbound parcel (PUDO inbound)
+        // Global Helper: Check if a scan type is Scan Inbound parcel / 220 (PUDO inbound)
         function isScanInboundType(scanType) {
-            if (!scanType) return false;
+            if (scanType === undefined || scanType === null) return false;
             const lower = String(scanType).trim().toLowerCase().replace(/\s+/g, ' ');
-            return lower === "scan inbound parcel";
+            return lower === "scan inbound parcel" || lower === "220";
         }
 
         // Global Helper: Resolve last scan station according to global Outgoing Scan rule
@@ -4529,17 +4529,27 @@
             }
             if (waybillIdx === -1) waybillIdx = 0;
 
+            const entryTimeIdx = findEntryTimeColIdx(hLower);
             const outletIdx = hLower.findIndex(h => h === "delivery outlet" || h.includes("delivery outlet") || h.includes("派送网点") || h.includes("派件网点名称"));
+            const postcodeIdx = hLower.findIndex(h => h === "third code" || h.includes("third code") || h === "三段码" || h === "receiving postal code" || h.includes("收件邮编") || h === "postcode" || h === "postal code");
             const latestPointIdx = hLower.findIndex(h => h === "latest scanning point" || h.includes("latest scanning point") || h.includes("最新扫描点") || h.includes("最新扫描机构名称"));
-            const latestScanTypeIdx = hLower.findIndex(h => h === "latest scan type" || h.includes("latest scan type") || h.includes("最新扫描类型"));
+            const latestScanTypeIdx = hLower.findIndex(h => h === "latest scan type" || h === "last scan type" || h.includes("扫描类型") || h.includes("scan type"));
+            const latestScanTimeIdx = hLower.findIndex(h => h === "latest scan time" || h.includes("latest scan time") || h.includes("最新扫描时间"));
             const signIdx = hLower.findIndex(h => h === "sign for identification" || h.includes("sign for identification") || h.includes("签收标识"));
+            const transferReturnIdx = hLower.findIndex(h => h === "transfer and return identification" || h.includes("退件") || h.includes("return identification"));
+            const clientIdx = findClientColIdx(hLower);
             const problemReasonIdx = hLower.findIndex(h => h === "latest problem reason" || h === "last problem reason" || h.includes("最新问题件原因") || h.includes("最新问题原因") || h.includes("问题原因") || h === "problem reason");
+            const dispatchDriverIdIdx = hLower.findIndex(h => h === "delivery clerk number" || h === "dispatch driver id" || h.includes("派件业务员编号"));
+            const receiveDriverIdIdx = hLower.findIndex(h => h === "receive driver id" || h.includes("接收业务员编号"));
+            const dispatchTimeIdx = hLower.findIndex(h => h === "dispatch time" || h.includes("派件时间"));
+            const deliveryEmployeeIdx = hLower.findIndex(h => h === "delivery employee" || h.includes("派件业务员"));
 
-            // If Delivery outlet column is missing, keep header so processShipping can report missing column
-            if (outletIdx === -1) {
+            // If required columns are missing, keep header so processShipping can report missing column
+            if (outletIdx === -1 || entryTimeIdx === -1 || latestPointIdx === -1 || latestScanTimeIdx === -1) {
                 return { header, data: [] };
             }
 
+            const getColVal = (row, idx) => (idx !== -1 && row[idx] !== undefined && row[idx] !== null) ? row[idx] : '';
             const bawData = [];
             let bawValid = 0;
             let bawParcelSigned = 0;
@@ -4551,37 +4561,59 @@
                 // Step 1: Fast pre-filter - immediately discard rows where Delivery outlet does NOT contain "BAW"
                 const outletCell = row[outletIdx];
                 if (outletCell === undefined || outletCell === null || outletCell === "") continue;
-                if (!String(outletCell).toLowerCase().includes("baw")) continue;
+                const outletStr = String(outletCell).trim();
+                if (!outletStr.toLowerCase().includes("baw")) continue;
 
-                // Step 2: Keep only rows where Latest scanning point contains "BAW", "ST", or "Yoyi" (case-insensitive)
-                if (latestPointIdx !== -1) {
-                    const lspUpper = String(row[latestPointIdx] !== undefined && row[latestPointIdx] !== null ? row[latestPointIdx] : '').trim().toUpperCase();
-                    if (!lspUpper.includes("BAW") && !lspUpper.includes("ST") && !lspUpper.includes("YOYI")) continue;
-                }
+                const lstValRaw = String(getColVal(row, latestScanTypeIdx)).trim();
+                const isInboundRow = isScanInboundType(lstValRaw);
+
+                // Step 2: Keep only rows where Latest scanning point contains "BAW", "ST", or "Yoyi" (case-insensitive), or PUDO inbound (220 / Scan Inbound parcel)
+                const lspStr = String(getColVal(row, latestPointIdx)).trim();
+                const lspUpper = lspStr.toUpperCase();
+                if (!isInboundRow && !lspUpper.includes("BAW") && !lspUpper.includes("ST") && !lspUpper.includes("YOYI")) continue;
 
                 // Step 3: Global filter - exclude rows where Latest problem reason contains "lost" (case-insensitive)
-                if (problemReasonIdx !== -1) {
-                    const probStr = String(row[problemReasonIdx] !== undefined && row[problemReasonIdx] !== null ? row[problemReasonIdx] : '').toLowerCase();
-                    if (probStr.includes("lost")) continue;
-                }
+                const probStr = String(getColVal(row, problemReasonIdx)).trim();
+                if (probStr.toLowerCase().includes("lost")) continue;
 
-                const wbCell = String(row[waybillIdx] !== undefined && row[waybillIdx] !== null ? row[waybillIdx] : '').trim().toLowerCase();
-                if (wbCell === "" || wbCell.includes("waybill") || wbCell.includes("运单")) continue;
+                const wbRaw = getColVal(row, waybillIdx);
+                const wbStr = String(wbRaw).trim();
+                const wbLower = wbStr.toLowerCase();
+                if (wbLower === "" || wbLower.includes("waybill") || wbLower.includes("运单")) continue;
+
+                const signValRaw = signIdx !== -1 ? String(getColVal(row, signIdx)).trim() : "Undelivered";
 
                 bawValid++;
                 if (latestScanTypeIdx !== -1) {
-                    const lstVal = String(row[latestScanTypeIdx] !== undefined && row[latestScanTypeIdx] !== null ? row[latestScanTypeIdx] : '').trim().toLowerCase();
-                    if (lstVal === "parcel signed") {
+                    if (lstValRaw.toLowerCase() === "parcel signed") {
                         bawParcelSigned++;
                     }
                 } else if (signIdx !== -1) {
-                    const signVal = String(row[signIdx] !== undefined ? row[signIdx] : '').trim().toLowerCase();
-                    if (signVal !== "" && signVal !== "undelivered" && signVal !== "未签收") {
+                    const signLower = signValRaw.toLowerCase();
+                    if (signLower !== "" && signLower !== "undelivered" && signLower !== "未签收") {
                         bawParcelSigned++;
                     }
                 }
 
-                bawData.push(row);
+                // Project only needed 15 standard columns (ignore & drop any extra columns from uploaded file)
+                const stdRow = [
+                    wbStr,
+                    getColVal(row, entryTimeIdx),
+                    outletStr,
+                    String(getColVal(row, postcodeIdx)).trim(),
+                    lspStr,
+                    lstValRaw,
+                    getColVal(row, latestScanTimeIdx),
+                    signValRaw,
+                    String(getColVal(row, transferReturnIdx)).trim(),
+                    String(getColVal(row, clientIdx)).trim(),
+                    probStr,
+                    String(getColVal(row, dispatchDriverIdIdx)).trim(),
+                    String(getColVal(row, receiveDriverIdIdx)).trim(),
+                    getColVal(row, dispatchTimeIdx),
+                    String(getColVal(row, deliveryEmployeeIdx)).trim()
+                ];
+                bawData.push(stdRow);
             }
 
             const skipSignedMetrics = !(bawValid > 0 && (bawParcelSigned / bawValid) >= 0.4);
@@ -4589,7 +4621,7 @@
                 bawData[i]._skipSignedMetrics = skipSignedMetrics;
             }
 
-            return { header, data: bawData };
+            return { header: SHIPPING_ZH_STD_HEADER.slice(), data: bawData };
         }
 
         function handleShippingFile(input) {
@@ -5448,8 +5480,8 @@
 
                     const slot = colToSlot[colIdx];
                     if (selfClosing) {
-                        // Empty cell in a required filter column -> reject immediately!
-                        if (slot === 0 || slot === 2 || slot === 3 || slot === 4) {
+                        // Empty cell in a required filter column (except point, which PUDO may bypass) -> reject immediately!
+                        if (slot === 0 || slot === 2 || slot === 4) {
                             rejected = true;
                             break;
                         }
@@ -5545,23 +5577,17 @@
                         }
                         passedOutlet = true;
                     } else if (slot === 3) {
-                        // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi" (case-insensitive)
+                        // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi" (case-insensitive) — PUDO (220 / Scan Inbound parcel) checked after row scan
                         if (resolvedType === 1) {
-                            if (ssIdx < 0 || ssIdx >= ssCount || (ssFlags[ssIdx] & ZH_SS_FLAG_HAS_POINT) === 0) {
-                                rejected = true;
-                                break;
+                            if (ssIdx >= 0 && ssIdx < ssCount && (ssFlags[ssIdx] & ZH_SS_FLAG_HAS_POINT) !== 0) {
+                                passedPoint = true;
                             }
-                        } else if (resolvedType === 0) {
-                            rejected = true;
-                            break;
-                        } else {
+                        } else if (resolvedType !== 0) {
                             const v = String(materializeSlotValue(rowInner, 3)).trim().toUpperCase();
-                            if (v.indexOf("BAW") === -1 && v.indexOf("ST") === -1 && v.indexOf("YOYI") === -1) {
-                                rejected = true;
-                                break;
+                            if (v.indexOf("BAW") !== -1 || v.indexOf("ST") !== -1 || v.indexOf("YOYI") !== -1) {
+                                passedPoint = true;
                             }
                         }
-                        passedPoint = true;
                     } else if (slot === 4) {
                         // Valid waybill check
                         if (resolvedType === 0) { rejected = true; break; }
@@ -5573,16 +5599,18 @@
                     p = cClose + closeC.length;
                 }
 
-                if (rejected || !passedRegion || !passedOutlet || !passedPoint || !passedWaybill) {
+                if (rejected || !passedRegion || !passedOutlet || !passedWaybill) {
                     return;
                 }
 
-                // Row passed ALL pre-filters -> materialize remaining columns and build standard row
+                // Row passed region/outlet/waybill -> check point or PUDO inbound (220 / Scan Inbound parcel)
+                const rawType = String(materializeSlotValue(rowInner, 1)).trim();
+                if (rawType === "快件签收") return;
+                if (!passedPoint && !isScanInboundType(rawType)) return;
+
                 const waybill = String(materializeSlotValue(rowInner, 4)).trim();
                 const outlet = String(materializeSlotValue(rowInner, 2)).trim();
                 const pointVal = String(materializeSlotValue(rowInner, 3)).trim();
-                const rawType = String(materializeSlotValue(rowInner, 1)).trim();
-                if (rawType === "快件签收") return;
 
                 const stdRow = buildZhStandardRow(
                     waybill,
@@ -5780,11 +5808,10 @@
                 const outlet = String(fields[cols.iOutlet] || '').trim();
                 if (!outlet || !outlet.toUpperCase().includes("BAW")) return;
 
-                // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi"
+                // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi" (or PUDO inbound 220 / Scan Inbound parcel)
                 const pointVal = String(fields[cols.iPoint] || '').trim();
-                if (!pointVal) return;
                 const pointUpper = pointVal.toUpperCase();
-                if (!pointUpper.includes("BAW") && !pointUpper.includes("ST") && !pointUpper.includes("YOYI")) return;
+                if (!isScanInboundType(rawType) && (!pointVal || (!pointUpper.includes("BAW") && !pointUpper.includes("ST") && !pointUpper.includes("YOYI")))) return;
 
                 // Filter 5: valid waybill
                 const waybill = String(fields[cols.iWaybill] || '').trim();
@@ -6070,12 +6097,11 @@
                 const outlet = String(outletRaw).trim();
                 if (!outlet.toLowerCase().includes("baw")) continue;
 
-                // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi" (case-insensitive)
+                // Filter 4: 最新扫描机构名称 contains "BAW", "ST", or "Yoyi" (case-insensitive), or PUDO inbound (220 / Scan Inbound parcel)
                 const pointRaw = getCellVal(colPoint, rowNum);
-                if (pointRaw === '') continue;
-                const pointVal = String(pointRaw).trim();
+                const pointVal = String(pointRaw === undefined || pointRaw === null ? '' : pointRaw).trim();
                 const pointUpper = pointVal.toUpperCase();
-                if (!pointUpper.includes("BAW") && !pointUpper.includes("ST") && !pointUpper.includes("YOYI")) continue;
+                if (!isScanInboundType(rawType) && (!pointVal || (!pointUpper.includes("BAW") && !pointUpper.includes("ST") && !pointUpper.includes("YOYI")))) continue;
 
                 // Filter 5: valid waybill
                 const waybillRaw = getCellVal(colWaybill, rowNum);
@@ -6535,11 +6561,11 @@
                 }
 
                 const lspUpper = latestScanPoint.toUpperCase();
-                const hasValidLatestScanPoint = lspUpper.includes("ST") || lspUpper.includes("BAW") || lspUpper.includes("YOYI");
+                const hasValidLatestScanPoint = isScanInbound || lspUpper.includes("ST") || lspUpper.includes("BAW") || lspUpper.includes("YOYI");
 
                 if (!isReturn && !isLost && !isSignedIdent && !isParcelSigned && isLastScanWithin15Days && hasValidLatestScanPoint) {
                     let nodispatchStation = "";
-                    if (latestScanType === "Shipping HUB" || latestScanType === "Outgoing Scan") {
+                    if (isScanInbound || latestScanType === "Shipping HUB" || latestScanType === "Outgoing Scan") {
                         nodispatchStation = deliveryOutlet;
                     } else {
                         nodispatchStation = latestScanPoint;
@@ -7067,6 +7093,11 @@
 
             if (isReturnSignedScanType(lastScanType)) {
                 return "";
+            }
+
+            // PUDO (last scan type = 220 / Scan Inbound parcel)
+            if (isScanInboundType(lastScanType)) {
+                return "PUDO";
             }
 
             // DA Return (DA scan types, last scan date <> today, NoUpdate <= 144h, not signed)
