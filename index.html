@@ -555,18 +555,18 @@
                 <div class="rules-card">
                     <h3>CS Data Cleaning Logic</h3>
                     <ol>
-                        <li><strong>export CS SLA</strong>: 仅需上传 <strong>CS Record</strong> 即可即时导出，包含 <code>waybill</code>、<code>channel</code>、<code>Complaint Date</code>、<code>status</code>、<code>station</code>、<code>Type</code>、<code>Deadline</code>、<code>NeedClose</code>、<code>Total hours</code>、<code>Problem</code>。
+                        <li><strong>export CS SLA</strong>: 仅需上传 <strong>CS Record</strong> 即可即时导出，包含 <code>waybill</code>、<code>channel</code>、<code>Complaint Time</code>、<code>status</code>、<code>station</code>、<code>Type</code>、<code>Deadline</code>、<code>NeedClose</code>、<code>Total hours</code>、<code>Problem</code>。
                             <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
                                 <li><strong>channel 规则</strong>：直接保留原始 <code>channel</code> 列原值（不执行格式清洗）。</li>
-                                <li><strong>Complaint Date 规则</strong>：取 <code>Check-in time</code> 并格式化为 <code>mm/dd</code> 格式。</li>
+                                <li><strong>Complaint Time 规则</strong>：取 <code>Check-in time</code> 并格式化为 <code>yyyy-mm-dd hh:mm</code> 格式（精确到分钟，不简化为日期）。</li>
                                 <li><strong>station 规则</strong>：位于 <code>Type</code> 列之前，取自上传文件的 <code>Responsible node with forwarding orderorders</code> 列。</li>
                                 <li><strong>Type 规则</strong>：
                                     读取工单中的 <code>Types of secondary questions</code> 列：
                                     若为 <code>"Als zugestellt markiert, aber nicht erhalten/签收未收到"</code>，则 Type 为 <code>"DNR"</code>；
                                     若为 <code>others</code>（其他值），则 Type 为 <code>"others"</code>。
                                 </li>
-                                <li><strong>Deadline 规则</strong>：所有工单统一为 <code>Deadline = Check-in time + 48h</code>（不再区分渠道，全额扣除周末及指定公共假期）。</li>
-                                <li><strong>NeedClose 规则</strong>：以当前运营日（柏林时间）为基准，展示为清晰易读的相对时间（<code>today</code>、<code>tomorrow</code>、<code>Wednesday</code>、<code>next Monday</code> 等）。每日工作时间为 <code>09:30-17:30</code>，若 Deadline 落在工作日 09:30 之前或非工作日，必须在当天关闭；全表严格按 <strong>NeedClose 从 today 往后顺延排序</strong>，同组内按 <strong>Complaint Date（登记时间）升序排序</strong>。</li>
+                                <li><strong>Deadline 规则</strong>：当 <code>channel</code> 为 <code>"CC录入（CC Entry）"</code> 或 <code>"IM录入（IM Entry）"</code> 时，<code>Deadline = Check-in time + 48h</code>；其余渠道（<code>channel</code> 不等于上述两者）统一为 <code>Deadline = Check-in time + 36h</code>（均全额扣除周末及指定公共假期）。</li>
+                                <li><strong>NeedClose 规则</strong>：以当前运营日（柏林时间）为基准，展示为清晰易读的相对时间（<code>today</code>、<code>tomorrow</code>、<code>Wednesday</code>、<code>next Monday</code> 等）。每日工作时间为 <code>09:30-17:30</code>，若 Deadline 落在工作日 09:30 之前或非工作日，必须在当天关闭；全表严格按 <strong>NeedClose 从 today 往后顺延排序</strong>，同组内按 <strong>Complaint Time（登记时间）升序排序</strong>。</li>
                                 <li><strong>Problem 规则</strong>：位于 <code>Total hours</code> 列之后，取自上传文件的 <code>Problem Description</code> 列；若为加密串或乱码（如 <code>Y!$O#1#...=$=</code>、含 <code></code> 乱码符或长串无空格密文），则显示为空。</li>
                                 <li><strong>total Sheet（每小时各网点工单量）</strong>：导出文件中额外增加 <code>total</code> Sheet，统计<strong>离今天（柏林时间）最近的上一个有工单的日期</strong>（一律不统计今天，自动跳过周末/无工单日）。<strong>首行</strong>注明统计日期（如 <code>2026/11/05</code>）；表头为 <code>station</code>（取自 <code>Responsible node with forwarding orderorders</code>，空值归入 <code>Unknown</code>）+ <code>Check-in time</code> 的小时（<code>hh</code>，直接取文件原始时间）+ <code>Total</code>；单元格为<strong>工单行数</strong>；只展示有工单的小时，值为 0 时留空；末列 <code>Total</code> 为各网点合计，底部 <code>Total</code> 行为各小时合计。</li>
                                 <li><strong>专用公共假期</strong>：<code>2026-12-25, 2027-01-01, 2027-01-06, 2027-03-26, 2027-03-29, 2027-05-06, 2027-05-17, 2027-05-27, 2027-11-01</code>。</li>
@@ -1799,10 +1799,23 @@
             return CS_SLA_HOLIDAYS_SET.has(`${y}-${m}-${day}`);
         }
 
-        function calculateCSSLADeadline(checkInDate) {
+        function getCSSLATargetHours(channel) {
+            const normalized = String(channel || '')
+                .trim()
+                .replace(/（/g, '(')
+                .replace(/）/g, ')')
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+            if (normalized === 'cc录入(cc entry)' || normalized === 'im录入(im entry)') {
+                return 48;
+            }
+            return 36;
+        }
+
+        function calculateCSSLADeadline(checkInDate, channel) {
             if (!checkInDate || isNaN(checkInDate.getTime())) return null;
 
-            const targetHours = 48;
+            const targetHours = getCSSLATargetHours(channel);
 
             let curMs = checkInDate.getTime();
             let remainingMs = targetHours * 3600 * 1000;
@@ -1894,6 +1907,26 @@
             return `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
         }
 
+        function formatComplaintTimeYYYYMMDDHHMM(val) {
+            if (val === undefined || val === null) return '';
+            const date = getJSDate(val);
+            if (date) {
+                const y = date.getUTCFullYear();
+                const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+                const day = String(date.getUTCDate()).padStart(2, '0');
+                const hh = String(date.getUTCHours()).padStart(2, '0');
+                const mm = String(date.getUTCMinutes()).padStart(2, '0');
+                return `${y}-${m}-${day} ${hh}:${mm}`;
+            }
+            const s = String(val).trim();
+            if (!s) return '';
+            const isoM = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[T\s]+(\d{1,2}):(\d{1,2})/);
+            if (isoM) {
+                return `${isoM[1]}-${isoM[2].padStart(2, '0')}-${isoM[3].padStart(2, '0')} ${isoM[4].padStart(2, '0')}:${isoM[5].padStart(2, '0')}`;
+            }
+            return s;
+        }
+
         function formatComplaintDateMMDD(val) {
             if (val === undefined || val === null) return '';
             const date = getJSDate(val);
@@ -1942,9 +1975,9 @@
                     ? String(row[channelIdx]).trim()
                     : '';
 
-                // Complaint Date: check-in time formatted to mm/dd
+                // Complaint Time: check-in time formatted to yyyy-mm-dd hh:mm
                 const checkInVal = row[checkInIdx];
-                const complaintDate = formatComplaintDateMMDD(checkInVal);
+                const complaintTime = formatComplaintTimeYYYYMMDDHHMM(checkInVal);
                 const checkInDate = getJSDate(checkInVal);
 
                 // Status & Last update for Total hours
@@ -1975,7 +2008,7 @@
                 }
 
                 // Deadline & NeedClose calculation
-                const deadlineDate = calculateCSSLADeadline(checkInDate);
+                const deadlineDate = calculateCSSLADeadline(checkInDate, channel);
                 const deadlineStr = formatCSSLADateTime(deadlineDate);
                 const needCloseDate = calculateNeedCloseDate(deadlineDate);
                 const needCloseLabel = formatNeedCloseLabel(needCloseDate, todayDate);
@@ -1998,7 +2031,7 @@
                 exportData.push({
                     "waybill": waybill,
                     "channel": channel,
-                    "Complaint Date": complaintDate,
+                    "Complaint Time": complaintTime,
                     "status": statusVal,
                     "station": stationVal,
                     "Type": csType,
@@ -2016,13 +2049,13 @@
                 return;
             }
 
-            // Sort by NeedClose ascending (today first, then tomorrow, then forward), then Complaint Date/Time ascending
+            // Sort by NeedClose ascending (today first, then tomorrow, then forward), then Complaint Time ascending
             exportData.sort((a, b) => {
                 if (a._needCloseRank !== b._needCloseRank) {
                     return a._needCloseRank - b._needCloseRank;
                 }
                 if (a._ts !== b._ts) return a._ts - b._ts;
-                return String(a["Complaint Date"] || "").localeCompare(String(b["Complaint Date"] || ""));
+                return String(a["Complaint Time"] || "").localeCompare(String(b["Complaint Time"] || ""));
             });
             exportData.forEach(item => {
                 delete item._needCloseRank;
@@ -2030,7 +2063,7 @@
             });
 
             const ws = XLSX.utils.json_to_sheet(exportData, {
-                header: ["waybill", "channel", "Complaint Date", "status", "station", "Type", "Deadline", "NeedClose", "Total hours", "Problem"]
+                header: ["waybill", "channel", "Complaint Time", "status", "station", "Type", "Deadline", "NeedClose", "Total hours", "Problem"]
             });
 
             const wb = XLSX.utils.book_new();
