@@ -803,12 +803,12 @@
                                 <li>Maps <code>Station</code>: if latest scan type is <code>"Shipping HUB"</code> or <code>"Outgoing Scan"</code> &rarr; <code>Delivery outlet</code>; else &rarr; <code>Latest scanning point</code> (with STUTTGART/DE-HQ fallback to Delivery outlet). <strong>Only records whose mapped <code>station</code> contains <code>"BAW"</code> are kept across all sheets.</strong></li>
                                 <li>Exports as <code>Pending.xlsx</code> with two sheets:
                                     <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                        <li><strong>Sheet 1 (<code>detail</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd</code>，其余留空。</li>
+                                        <li><strong>Sheet 1 (<code>detail</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd/yyyy</code>，其余留空（与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
                                         <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>detail</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
                                     </ul>
                                 </li>
                                 <li><strong>export to get driver</strong>: 从 <code>Pending.xlsx</code>（<code>detail</code>）数据池中筛选<strong>仅归属为 <code>DA</code></strong>（<code>"Out of warehouse scan"</code> / <code>"Problem scan"</code> / <code>"Receive Scan"</code>）、<code>Remark = "DA Return"</code> <strong>且 <code>DriverID</code> 为空</strong>的包裹，导出 <code>Get_Driver.xlsx</code>（5 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>）；若符合条件的数据为 0 条则不反应；若实际条数 <code>&lt; 210</code>，则从当前 <code>Pending (detail)</code> 剩余运单中随机抽取补充至 210 条（<code>Final Pending</code> 仍仅对实际符合 <code>get driver</code> 条件的运单关联 <code>Scan records</code>）。</li>
-                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>detail</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>（12 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；<code>DeadLine</code> 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd</code>，其余留空）。</li>
+                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>detail</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>（12 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；<code>DeadLine</code> 仅对近 3 天内到期即 <code>today - 1 &le; DeadLine &le; today + 3</code> 的运单显示 <code>mm/dd/yyyy</code>，其余留空，与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
                             </ul>
                         </li>
                         <li><strong>export PUDO</strong>:
@@ -1302,21 +1302,21 @@
         }
 
         // Global Helper: Calculate DeadLine = AscanDate + LifeCycle
-        function calculateDeadLine(ascanRawDate, ascanDateStr, lifeCycleDays) {
+        function calculateDeadLine(ascanRawDate, ascanDateStr, lifeCycleDays, outputFormat) {
             if (!ascanRawDate && !ascanDateStr) return '';
             const days = (typeof lifeCycleDays === 'number' && !isNaN(lifeCycleDays)) ? lifeCycleDays : 9;
+            const wantMmDdYyyy = (outputFormat === 'mm/dd/yyyy');
 
             if (ascanRawDate instanceof Date && !isNaN(ascanRawDate.getTime())) {
                 const target = new Date(ascanRawDate.getTime());
                 target.setUTCDate(target.getUTCDate() + days);
-                if (ascanDateStr && typeof ascanDateStr === 'string' && ascanDateStr.includes("/") && ascanDateStr.split("/")[0].length === 4) {
-                    const y = target.getUTCFullYear();
-                    const m = String(target.getUTCMonth() + 1).padStart(2, '0');
-                    const d = String(target.getUTCDate()).padStart(2, '0');
-                    return `${y}/${m}/${d}`;
-                }
+                const y = target.getUTCFullYear();
                 const m = String(target.getUTCMonth() + 1).padStart(2, '0');
                 const d = String(target.getUTCDate()).padStart(2, '0');
+                if (wantMmDdYyyy) return `${m}/${d}/${y}`;
+                if (ascanDateStr && typeof ascanDateStr === 'string' && ascanDateStr.includes("/") && ascanDateStr.split("/")[0].length === 4) {
+                    return `${y}/${m}/${d}`;
+                }
                 return `${m}/${d}`;
             }
 
@@ -1330,22 +1330,22 @@
                         const curYear = new Date().getFullYear();
                         const target = new Date(Date.UTC(curYear, m, d));
                         target.setUTCDate(target.getUTCDate() + days);
+                        const y = target.getUTCFullYear();
                         const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
                         const dd = String(target.getUTCDate()).padStart(2, '0');
-                        return `${mm}/${dd}`;
+                        return wantMmDdYyyy ? `${mm}/${dd}/${y}` : `${mm}/${dd}`;
                     } else if (parts.length === 3) {
                         const dateObj = getJSDate(trimmed);
                         if (dateObj) {
                             const target = new Date(dateObj.getTime());
                             target.setUTCDate(target.getUTCDate() + days);
-                            if (parts[0].length === 4) {
-                                const y = target.getUTCFullYear();
-                                const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
-                                const dd = String(target.getUTCDate()).padStart(2, '0');
-                                return `${y}/${mm}/${dd}`;
-                            }
+                            const y = target.getUTCFullYear();
                             const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
                             const dd = String(target.getUTCDate()).padStart(2, '0');
+                            if (wantMmDdYyyy) return `${mm}/${dd}/${y}`;
+                            if (parts[0].length === 4) {
+                                return `${y}/${mm}/${dd}`;
+                            }
                             return `${mm}/${dd}`;
                         }
                     }
@@ -2787,6 +2787,42 @@
             const month = String(date.getUTCMonth() + 1).padStart(2, '0');
             const day = String(date.getUTCDate()).padStart(2, '0');
             return `${year}/${month}/${day}`;
+        }
+
+        function formatDateToMMDDYYYY(date) {
+            if (!date || !(date instanceof Date) || isNaN(date.getTime())) return '';
+            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(date.getUTCDate()).padStart(2, '0');
+            const year = date.getUTCFullYear();
+            return `${month}/${day}/${year}`;
+        }
+
+        function resolveDateToMMDDYYYY(rawDate, dateStr) {
+            if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+                return formatDateToMMDDYYYY(rawDate);
+            }
+            if (dateStr && typeof dateStr === 'string') {
+                const trimmed = dateStr.trim();
+                if (!trimmed) return '';
+                if (trimmed.includes('/')) {
+                    const parts = trimmed.split('/');
+                    if (parts.length === 3) {
+                        if (parts[0].length === 4) {
+                            return `${parts[1].padStart(2, '0')}/${parts[2].padStart(2, '0')}/${parts[0]}`;
+                        }
+                        return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+                    }
+                    if (parts.length === 2) {
+                        const now = new Date();
+                        let y = now.getFullYear();
+                        const m = parseInt(parts[0], 10);
+                        if (!isNaN(m) && m > now.getMonth() + 1) y -= 1;
+                        return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${y}`;
+                    }
+                }
+                return trimmed;
+            }
+            return '';
         }
 
         function formatDateToMMDDHHMMSS(date) {
@@ -7116,7 +7152,8 @@
             const deadlineDate = new Date(deadlineCalUTC);
             const mm = String(deadlineDate.getUTCMonth() + 1).padStart(2, '0');
             const dd = String(deadlineDate.getUTCDate()).padStart(2, '0');
-            return { diffDays, formattedMmDd: `${mm}/${dd}` };
+            const yyyy = deadlineDate.getUTCFullYear();
+            return { diffDays, formattedMmDd: `${mm}/${dd}`, formattedMmDdYyyy: `${mm}/${dd}/${yyyy}` };
         }
 
         function computeNodispatchRemark(record, nowBerlin) {
@@ -7172,13 +7209,13 @@
                 detailStationCountsMap.set(st, (detailStationCountsMap.get(st) || 0) + 1);
                 const deadlineInfo = getNodispatchDeadlineInfo(r, nowBerlin);
                 const deadLineVal = (deadlineInfo && deadlineInfo.diffDays >= -1 && deadlineInfo.diffDays <= 3)
-                    ? deadlineInfo.formattedMmDd
+                    ? deadlineInfo.formattedMmDdYyyy
                     : "";
                 detailAoa.push([
                     r.waybill,
-                    r.ascanDate,
+                    resolveDateToMMDDYYYY(r.ascanRawDate, r.ascanDate),
                     st,
-                    r.lastScanDate,
+                    resolveDateToMMDDYYYY(r.lastScanRawDate, r.lastScanDate),
                     r.lastScanType,
                     r.client || getWaybillClient(r.waybill),
                     r.postcode,
@@ -7381,14 +7418,14 @@
                 const remarkVal = computeNodispatchRemark(updatedRecord, nowBerlin);
                 const deadlineInfo = getNodispatchDeadlineInfo(updatedRecord, nowBerlin);
                 const deadLineVal = (deadlineInfo && deadlineInfo.diffDays >= -1 && deadlineInfo.diffDays <= 3)
-                    ? deadlineInfo.formattedMmDd
+                    ? deadlineInfo.formattedMmDdYyyy
                     : "";
 
                 aoa.push([
                     r.waybill,
-                    r.ascanDate,
+                    resolveDateToMMDDYYYY(r.ascanRawDate, r.ascanDate),
                     st,
-                    finalLastScanDate,
+                    resolveDateToMMDDYYYY(finalLastScanRawDate, finalLastScanDate),
                     finalLastScanType,
                     clientVal,
                     noUpdateDays,
@@ -9708,6 +9745,7 @@
                 let ascanRawDate = null;
                 let station = "";
                 let lastScanDate = "";
+                let lastScanRawDate = null;
                 let lastScanType = "";
                 let driver = "";
 
@@ -9717,6 +9755,7 @@
                     ascanRawDate = info.ascanRawDate;
                     station = info.station;
                     lastScanDate = info.lastScanDate;
+                    lastScanRawDate = info.lastScanRawDate;
                     lastScanType = info.lastScanType;
                     driver = info.driver;
                 }
@@ -9728,7 +9767,7 @@
 
                 // 7. DeadLine = AscanDate + LifeCycle
                 const lifeCycle = getClientLifeCycle(client);
-                const deadLine = calculateDeadLine(ascanRawDate, ascanDate, lifeCycle);
+                const deadLine = calculateDeadLine(ascanRawDate, ascanDate, lifeCycle, 'mm/dd/yyyy');
 
                 // 6. OverDays from NoUpdate record Column W (hours / 24, Math.floor)
                 let overDays = "";
@@ -9741,9 +9780,9 @@
 
                 exportData.push({
                     "waybill": waybill,
-                    "AscanDate": ascanDate,
+                    "AscanDate": resolveDateToMMDDYYYY(ascanRawDate, ascanDate),
                     "station": station,
-                    "last scan date": lastScanDate,
+                    "last scan date": resolveDateToMMDDYYYY(lastScanRawDate, lastScanDate),
                     "last scan type": lastScanType,
                     "driver": driver,
                     "client": client,
