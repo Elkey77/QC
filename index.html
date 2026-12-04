@@ -757,7 +757,7 @@
                         <li><strong>48h Shipping records (中文) 兼容与映射</strong>:
                             <ul>
                                 <li><strong>单 Sheet / 超大文件（&gt;100M）极速流式筛除</strong>：中文表含 3 个 Sheet，解析时直接锁定 Sheet 2 <code>"组件1"</code> 并跳过其余 Sheet；若上传文件大于 100MB，优先采用原生流式解压逐行极速筛除（不将整表载入内存），仅保留命中记录后再执行后续全部业务逻辑处理。</li>
-                                <li><strong>前置过滤与分流（STRPending / OtherPending）</strong>：排除 <code>最新扫描类型 = "快件签收"</code> 及 <code>最新问题件原因</code> 包含 <code>"lost"</code> 的记录；按 <code>区域name</code>（是否等于 <code>"STUTTGART"</code>）、<code>MID(三段码,5,3)</code>（是否等于 <code>"BAW"</code> 或空值时 <code>Left(三段码,3) = "700"</code>）及 <code>最新扫描机构名称</code> 分流：<code>MID(三段码,5,3) = "BAW"</code>（或 <code>区域name = "STUTTGART"</code> 且 <code>MID(三段码,5,3) = ""</code> 且 <code>Left(三段码,3) = "700"</code>）且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（或 PUDO）进入 <code>STRPending</code>（原 Pending 逻辑）；<strong>当 <code>区域name = "STUTTGART"</code> 且满足上述 STR 三段码条件、<code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code> 时，若 <code>last scan type = "Outgoing Scan"</code>（含中文 <code>装车发件</code>），同样直接进入 <code>STRPending</code></strong>；其余满足 <code>区域name = "STUTTGART"</code> 且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>，或上述 STR 条件但 <code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（且非 <code>区域name = "STUTTGART"</code> 下的 <code>Outgoing Scan</code>）的跨区件，按 <code>now - 最新扫描时间</code>（<code>&le;36h</code>、<code>36h~120h</code>、<code>&gt;120h</code>）写入对应 <code>Remark</code> 并进入 <code>OtherPending</code>（<code>Wrongly Sort,Returned</code> 与 <code>区域name &lt;&gt; "STUTTGART"</code> 且 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code> 剔除）。</li>
+                                <li><strong>前置过滤与分流（STRPending / OtherPending）</strong>：排除 <code>最新扫描类型 = "快件签收"</code> 及 <code>最新问题件原因</code> 包含 <code>"lost"</code> 的记录；按 <code>区域name</code>（是否等于 <code>"STUTTGART"</code>）、<code>MID(三段码,5,3)</code>（是否等于 <code>"BAW"</code> 或空值时 <code>Left(三段码,3) = "700"</code>）及 <code>最新扫描机构名称</code> 分流：<code>MID(三段码,5,3) = "BAW"</code>（或 <code>区域name = "STUTTGART"</code> 且 <code>MID(三段码,5,3) = ""</code> 且 <code>Left(三段码,3) = "700"</code>）且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（或 PUDO）进入 <code>STRPending</code>（原 Pending 逻辑）；<strong>当 <code>区域name = "STUTTGART"</code> 且满足上述 STR 三段码条件、<code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code> 时，若同时满足 <code>last scan type = "Outgoing Scan"</code>（含中文 <code>装车发件</code>）且 <code>last scan station</code>（<code>最新扫描机构名称</code>）包含 <code>"FRA"</code>（不区分大小写），同样直接进入 <code>STRPending</code></strong>；其余满足 <code>区域name = "STUTTGART"</code> 且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>，或上述 STR 条件但未命中 <code>STRPending</code> 的跨区件，按 <code>now - 最新扫描时间</code>（<code>&le;36h</code>、<code>36h~120h</code>、<code>&gt;120h</code>）写入对应 <code>Remark</code> 并进入 <code>OtherPending</code>（<code>Wrongly Sort,Returned</code> 与 <code>区域name &lt;&gt; "STUTTGART"</code> 且 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code> 剔除）。</li>
                                 <li><strong>字段与状态映射</strong>：按字段名动态取值（忽略列顺序），映射为：<code>运单号 &rarr; Waybill Number</code>、<code>揽收时间 &rarr; First center scanning time / Pickup time</code>、<code>派件网点名称 &rarr; Delivery outlet</code>、<code>right(三段码, 3) &rarr; Third Code (postcode)</code>、<code>最新扫描机构名称 &rarr; Latest scanning point</code>、<code>最新扫描类型 &rarr; Latest scan type</code>（卸车到件/20&rarr;<code>loaded</code>，派件扫描&rarr;<code>Out of warehouse scan</code>，留仓件入仓&rarr;<code>Warehousing</code>，装车发件&rarr;<code>Outgoing Scan</code>，问题件扫描&rarr;<code>Problem scan</code>，10&rarr;<code>Parcel Pickup</code>，220&rarr;<code>Scan Inbound parcel</code>，30&rarr;<code>Package scan</code>，501&rarr;<code>Loading scan</code>）、<code>最新扫描时间</code>（若<code>接收时间</code>不为空，取<code>最新扫描时间</code>与<code>接收时间</code>中较新者；英文表无此列则直接取 <code>Latest scan time</code>）、<code>派件时间 &rarr; Dispatch time</code>、<code>派件业务员编号 &rarr; Delivery clerk number</code>、<code>派件业务员 &rarr; Delivery employee</code>、<code>订单来源 &rarr; Order source name (client)</code>、<code>最新问题件原因 &rarr; Latest problem reason</code>；默认 <code>Sign for identification = "Undelivered"</code>、<code>退件标识 = "未退件"</code>。</li>
                                 <li><strong>参与计算范围</strong>：支持单独上传或与英文版合并计算，参与 <code>export Pending</code>、<code>export to get driver</code>、<code>export Final Pending</code> 及 <code>export PUDO</code> 的计算。</li>
                             </ul>
@@ -809,7 +809,7 @@
                                     </ul>
                                 </li>
                                 <li><strong>export to get driver</strong>: 从 <code>Pending.xlsx</code>（<code>detail</code>）数据池中筛选<strong>仅归属为 <code>DA</code></strong>（<code>"Out of warehouse scan"</code> / <code>"Problem scan"</code> / <code>"Receive Scan"</code>）、<code>Remark = "DA Return"</code> <strong>且 <code>DriverID</code> 为空</strong>的包裹，导出 <code>Get_Driver.xlsx</code>（5 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>）；若符合条件的数据为 0 条则不反应；若实际条数 <code>&lt; 210</code>，则从当前 <code>Pending (detail)</code> 剩余运单中随机抽取补充至 210 条（<code>Final Pending</code> 仍仅对实际符合 <code>get driver</code> 条件的运单关联 <code>Scan records</code>）。</li>
-                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>STRPending</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>，包含两个 Sheet：<strong>Sheet 1 (<code>STRPending</code>)</strong>（12 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；<code>DeadLine</code> 统一按 <code>AscanDate + 10</code> 计算并全部显示 <code>mm/dd/yyyy</code>）与 <strong>Sheet 2 (<code>OtherPending</code>)</strong>（与 <code>Pending.xlsx</code> 的 <code>OtherPending</code> Sheet 保持一致）。</li>
+                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>STRPending</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>，包含两个 Sheet：<strong>Sheet 1 (<code>STRPending</code>)</strong>（13 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；<code>DeadLine</code> 统一按 <code>AscanDate + 10</code> 计算并全部显示 <code>mm/dd/yyyy</code>）与 <strong>Sheet 2 (<code>OtherPending</code>)</strong>（与 <code>Pending.xlsx</code> 的 <code>OtherPending</code> Sheet 保持一致）。</li>
                             </ul>
                         </li>
                         <li><strong>export PUDO</strong>:
@@ -5225,8 +5225,8 @@
                 return { target: "STR", remark: "", isMidBaw, leftZip3 };
             }
 
-            // 区域name = "STUTTGART" 且 (MID(三段码,5,3)="BAW" 或 MID为空且Left(3)=700) 且 最新扫描机构名称不含 BAW/ST/YOYI 且 last scan type = "Outgoing Scan" -> 进入 STRPending
-            if (isStuttgartRegion && isStrZip && !hasBawStYoyi && isOutgoingScan) {
+            // 区域name = "STUTTGART" 且 (MID(三段码,5,3)="BAW" 或 MID为空且Left(3)=700) 且 最新扫描机构名称不含 BAW/ST/YOYI 且 last scan type = "Outgoing Scan" 且 last scan station 包含 "FRA"(不区分大小写) -> 进入 STRPending
+            if (isStuttgartRegion && isStrZip && !hasBawStYoyi && isOutgoingScan && ptUpper.includes("FRA")) {
                 return { target: "STR", remark: "", isMidBaw, leftZip3 };
             }
 
@@ -7540,7 +7540,7 @@
                 : {};
 
             const aoa = [
-                ["waybill", "AscanDate", "station", "last scan date", "last scan type", "Client", "NoUpdate", "3rdCode", "Remark", "DriverID", "Problem", "DeadLine"]
+                ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "Client", "NoUpdate", "3rdCode", "Remark", "DriverID", "Problem", "DeadLine"]
             ];
 
             bawDetailRecords.forEach(r => {
@@ -7554,12 +7554,14 @@
 
                 let finalLastScanDate = r.lastScanDate || "";
                 let finalLastScanType = r.lastScanType || "";
+                let finalLastScanStation = r.latestScanPoint || "";
                 let finalLastScanRawDate = r.lastScanRawDate || null;
                 let driverIdVal = existingDriverId;
 
                 if (scanInfo) {
                     finalLastScanDate = scanInfo.lastScanDate || finalLastScanDate;
                     finalLastScanType = scanInfo.lastScanType || finalLastScanType;
+                    finalLastScanStation = scanInfo.rawLatestScanStation || scanInfo.station || finalLastScanStation;
                     finalLastScanRawDate = scanInfo.lastScanRawDate || finalLastScanRawDate;
                     driverIdVal = scanInfo.driver || "";
                 }
@@ -7587,6 +7589,7 @@
                     st,
                     resolveDateToMMDDYYYY(finalLastScanRawDate, finalLastScanDate),
                     finalLastScanType,
+                    finalLastScanStation,
                     clientVal,
                     noUpdateDays,
                     r.postcode || "",
