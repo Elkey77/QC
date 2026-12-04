@@ -805,7 +805,7 @@
                                     <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
                                         <li><strong>Sheet 1 (<code>STRPending</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 统一按 <code>AscanDate + 10</code> 计算并全部显示（格式为 <code>mm/dd/yyyy</code>，与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
                                         <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>STRPending</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
-                                        <li><strong>Sheet 3 (<code>OtherPending</code>)</strong>: 将 <code>station</code> 列重命名为 <code>Region</code>（其余表头与 <code>STRPending</code> 一致），用于导出中文版未签收表中分流出的跨区异常件：当 <code>MID(三段码,5,3) = "BAW"</code> 时 <code>Region</code> 保留原 <code>派件网点名称</code>；当 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code>（含空值/空格）时按 <code>right(三段码,3)</code> 映射大区（<code>100&rarr;Frankfurt</code>、<code>200&rarr;Dusseldorf</code>、<code>300/400&rarr;Hannover</code>、<code>500&rarr;Berlin</code>、<code>600&rarr;Munich</code>、<code>700&rarr;Stuttgart</code>，未命中则显示原 <code>right(三段码,3)</code>）；<code>last scan station</code> 取 <code>最新扫描机构名称</code>，<code>Remark</code> 按 36h/120h 规则标记，按 <code>AscanDate</code> 升序排列。</li>
+                                        <li><strong>Sheet 3 (<code>OtherPending</code>)</strong>: 将 <code>station</code> 列重命名为 <code>Region</code>（其余表头与 <code>STRPending</code> 一致），用于导出中文版未签收表中分流出的跨区异常件：当 <code>MID(三段码,5,3) = "BAW"</code> 时 <code>Region</code> 保留原 <code>派件网点名称</code>；当 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code>（含空值/空格）时按 <code>left(三段码,3)</code> 映射大区（<code>100&rarr;Frankfurt</code>、<code>200&rarr;Dusseldorf</code>、<code>300/400&rarr;Hannover</code>、<code>500&rarr;Berlin</code>、<code>600&rarr;Munich</code>、<code>700&rarr;Stuttgart</code>，未命中则显示原 <code>left(三段码,3)</code>）；<code>last scan station</code> 取 <code>最新扫描机构名称</code>，<code>Remark</code> 按 36h/120h 规则标记，按 <code>AscanDate</code> 升序排列。</li>
                                     </ul>
                                 </li>
                                 <li><strong>export to get driver</strong>: 从 <code>Pending.xlsx</code>（<code>detail</code>）数据池中筛选<strong>仅归属为 <code>DA</code></strong>（<code>"Out of warehouse scan"</code> / <code>"Problem scan"</code> / <code>"Receive Scan"</code>）、<code>Remark = "DA Return"</code> <strong>且 <code>DriverID</code> 为空</strong>的包裹，导出 <code>Get_Driver.xlsx</code>（5 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>）；若符合条件的数据为 0 条则不反应；若实际条数 <code>&lt; 210</code>，则从当前 <code>Pending (detail)</code> 剩余运单中随机抽取补充至 210 条（<code>Final Pending</code> 仍仅对实际符合 <code>get driver</code> 条件的运单关联 <code>Scan records</code>）。</li>
@@ -5202,6 +5202,7 @@
             const isStuttgartRegion = String(regionVal === undefined || regionVal === null ? '' : regionVal).trim().toUpperCase() === "STUTTGART";
             const zipStr = String(zipRaw === undefined || zipRaw === null ? '' : zipRaw).trim();
             const midZip = zipStr.slice(4, 7).trim().toUpperCase();
+            const leftZip3 = zipStr.slice(0, 3).trim();
             const rightZip3 = zipStr.slice(-3).trim();
             const isMidBaw = (midZip === "BAW");
             const isMidEmpty = (midZip === "");
@@ -5218,7 +5219,7 @@
 
             // (MID(三段码,5,3) = "BAW" 或 区域为STUTTGART且MID为空且Right(3)=700) && 最新扫描机构名称含 BAW/ST/YOYI -> 进入 STRPending
             if (isStrZip && hasBawStYoyi) {
-                return { target: "STR", remark: "", isMidBaw, rightZip3 };
+                return { target: "STR", remark: "", isMidBaw, leftZip3 };
             }
 
             // 进入 OtherPending 的分支需计算 now - 最新扫描时间（小时）
@@ -5236,7 +5237,7 @@
                     if (diffHours <= 36) remark = "Other Region Parcels,Need Return";
                     else if (diffHours <= 120) remark = "Other Region Parcels,STR Delay Return";
                     else remark = "Other Region Parcels,STR Lost";
-                    return { target: "OTHER", remark, isMidBaw, rightZip3 };
+                    return { target: "OTHER", remark, isMidBaw, leftZip3 };
                 }
                 // Wrongly Sort,Returned -> 不进入 OtherPending
                 return null;
@@ -5251,7 +5252,7 @@
                 } else {
                     remark = "STR Parcels,Other Region Lost";
                 }
-                return { target: "OTHER", remark, isMidBaw, rightZip3 };
+                return { target: "OTHER", remark, isMidBaw, leftZip3 };
             }
 
             return null;
@@ -5294,7 +5295,7 @@
                 nr._zhPendingTarget = classification.target;
                 nr._zhOtherRemark = classification.remark || "";
                 nr._zhMidZipBaw = Boolean(classification.isMidBaw);
-                nr._zhRightZip3 = classification.rightZip3 || "";
+                nr._zhLeftZip3 = classification.leftZip3 || "";
             }
             return nr;
         }
@@ -6303,7 +6304,7 @@
             }
         }
 
-        const ZH_RIGHT3_REGION_MAP = {
+        const ZH_LEFT3_REGION_MAP = {
             "100": "Frankfurt",
             "200": "Dusseldorf",
             "300": "Hannover",
@@ -6313,12 +6314,12 @@
             "700": "Stuttgart"
         };
 
-        function resolveZhOtherPendingRegion(isMidBaw, rightZip3, outlet) {
+        function resolveZhOtherPendingRegion(isMidBaw, leftZip3, outlet) {
             if (isMidBaw) return outlet;
-            const code = String(rightZip3 === undefined || rightZip3 === null ? '' : rightZip3).trim();
+            const code = String(leftZip3 === undefined || leftZip3 === null ? '' : leftZip3).trim();
             if (!code) return "";
-            return Object.prototype.hasOwnProperty.call(ZH_RIGHT3_REGION_MAP, code)
-                ? ZH_RIGHT3_REGION_MAP[code]
+            return Object.prototype.hasOwnProperty.call(ZH_LEFT3_REGION_MAP, code)
+                ? ZH_LEFT3_REGION_MAP[code]
                 : code;
         }
 
@@ -6361,7 +6362,7 @@
                     waybill: waybillNum,
                     ascanDate: ascanDate,
                     ascanRawDate: entryTime,
-                    station: resolveZhOtherPendingRegion(r._zhMidZipBaw, r._zhRightZip3, outlet), // OtherPending 中 Region 列：MID="BAW" 保留派件网点名称，否则按 right(三段码,3) 映射 Region
+                    station: resolveZhOtherPendingRegion(r._zhMidZipBaw, r._zhLeftZip3, outlet), // OtherPending 中 Region 列：MID="BAW" 保留派件网点名称，否则按 left(三段码,3) 映射 Region
                     deliveryOutlet: outlet,
                     latestScanPoint: latestScanPoint,
                     lastScanDate: lastScanDate,
