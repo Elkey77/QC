@@ -757,7 +757,7 @@
                         <li><strong>48h Shipping records (中文) 兼容与映射</strong>:
                             <ul>
                                 <li><strong>单 Sheet / 超大文件（&gt;100M）极速流式筛除</strong>：中文表含 3 个 Sheet，解析时直接锁定 Sheet 2 <code>"组件1"</code> 并跳过其余 Sheet；若上传文件大于 100MB，优先采用原生流式解压逐行极速筛除（不将整表载入内存），仅保留命中记录后再执行后续全部业务逻辑处理。</li>
-                                <li><strong>前置过滤与分流（STRPending / OtherPending）</strong>：排除 <code>最新扫描类型 = "快件签收"</code> 及 <code>最新问题件原因</code> 包含 <code>"lost"</code> 的记录；按 <code>区域name</code>（是否等于 <code>"STUTTGART"</code>）、<code>MID(三段码,5,3)</code>（是否等于 <code>"BAW"</code> 或空值时 <code>Right(三段码,3) = "700"</code>）及 <code>最新扫描机构名称</code> 分流：<code>MID(三段码,5,3) = "BAW"</code>（或 <code>区域name = "STUTTGART"</code> 且 <code>MID(三段码,5,3) = ""</code> 且 <code>Right(三段码,3) = "700"</code>）且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（或 PUDO）进入 <code>STRPending</code>（原 Pending 逻辑）；其余满足 <code>区域name = "STUTTGART"</code> 且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>，或上述 STR 条件但 <code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code> 的跨区件，按 <code>now - 最新扫描时间</code>（<code>&le;36h</code>、<code>36h~120h</code>、<code>&gt;120h</code>）写入对应 <code>Remark</code> 并进入 <code>OtherPending</code>（<code>Wrongly Sort,Returned</code> 与 <code>区域name &lt;&gt; "STUTTGART"</code> 且 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code> 剔除）。</li>
+                                <li><strong>前置过滤与分流（STRPending / OtherPending）</strong>：排除 <code>最新扫描类型 = "快件签收"</code> 及 <code>最新问题件原因</code> 包含 <code>"lost"</code> 的记录；按 <code>区域name</code>（是否等于 <code>"STUTTGART"</code>）、<code>MID(三段码,5,3)</code>（是否等于 <code>"BAW"</code> 或空值时 <code>Left(三段码,3) = "700"</code>）及 <code>最新扫描机构名称</code> 分流：<code>MID(三段码,5,3) = "BAW"</code>（或 <code>区域name = "STUTTGART"</code> 且 <code>MID(三段码,5,3) = ""</code> 且 <code>Left(三段码,3) = "700"</code>）且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（或 PUDO）进入 <code>STRPending</code>（原 Pending 逻辑）；<strong>当 <code>区域name = "STUTTGART"</code> 且满足上述 STR 三段码条件、<code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code> 时，若 <code>last scan type = "Outgoing Scan"</code>（含中文 <code>装车发件</code>），同样直接进入 <code>STRPending</code></strong>；其余满足 <code>区域name = "STUTTGART"</code> 且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>，或上述 STR 条件但 <code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（且非 <code>区域name = "STUTTGART"</code> 下的 <code>Outgoing Scan</code>）的跨区件，按 <code>now - 最新扫描时间</code>（<code>&le;36h</code>、<code>36h~120h</code>、<code>&gt;120h</code>）写入对应 <code>Remark</code> 并进入 <code>OtherPending</code>（<code>Wrongly Sort,Returned</code> 与 <code>区域name &lt;&gt; "STUTTGART"</code> 且 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code> 剔除）。</li>
                                 <li><strong>字段与状态映射</strong>：按字段名动态取值（忽略列顺序），映射为：<code>运单号 &rarr; Waybill Number</code>、<code>揽收时间 &rarr; First center scanning time / Pickup time</code>、<code>派件网点名称 &rarr; Delivery outlet</code>、<code>right(三段码, 3) &rarr; Third Code (postcode)</code>、<code>最新扫描机构名称 &rarr; Latest scanning point</code>、<code>最新扫描类型 &rarr; Latest scan type</code>（卸车到件/20&rarr;<code>loaded</code>，派件扫描&rarr;<code>Out of warehouse scan</code>，留仓件入仓&rarr;<code>Warehousing</code>，装车发件&rarr;<code>Outgoing Scan</code>，问题件扫描&rarr;<code>Problem scan</code>，10&rarr;<code>Parcel Pickup</code>，220&rarr;<code>Scan Inbound parcel</code>，30&rarr;<code>Package scan</code>，501&rarr;<code>Loading scan</code>）、<code>最新扫描时间</code>（若<code>接收时间</code>不为空，取<code>最新扫描时间</code>与<code>接收时间</code>中较新者；英文表无此列则直接取 <code>Latest scan time</code>）、<code>派件时间 &rarr; Dispatch time</code>、<code>派件业务员编号 &rarr; Delivery clerk number</code>、<code>派件业务员 &rarr; Delivery employee</code>、<code>订单来源 &rarr; Order source name (client)</code>、<code>最新问题件原因 &rarr; Latest problem reason</code>；默认 <code>Sign for identification = "Undelivered"</code>、<code>退件标识 = "未退件"</code>。</li>
                                 <li><strong>参与计算范围</strong>：支持单独上传或与英文版合并计算，参与 <code>export Pending</code>、<code>export to get driver</code>、<code>export Final Pending</code> 及 <code>export PUDO</code> 的计算。</li>
                             </ul>
@@ -5203,22 +5203,30 @@
             const zipStr = String(zipRaw === undefined || zipRaw === null ? '' : zipRaw).trim();
             const midZip = zipStr.slice(4, 7).trim().toUpperCase();
             const leftZip3 = zipStr.slice(0, 3).trim();
-            const rightZip3 = zipStr.slice(-3).trim();
             const isMidBaw = (midZip === "BAW");
             const isMidEmpty = (midZip === "");
-            const isStrZip = isMidBaw || (isStuttgartRegion && isMidEmpty && rightZip3 === "700");
+            const isStrZip = isMidBaw || (isStuttgartRegion && isMidEmpty && leftZip3 === "700");
 
             const ptUpper = String(pointVal === undefined || pointVal === null ? '' : pointVal).trim().toUpperCase();
             const hasBawOrSt = ptUpper.includes("BAW") || ptUpper.includes("ST");
             const hasBawStYoyi = hasBawOrSt || ptUpper.includes("YOYI") || isScanInboundType(typeTrimmed);
+            const mappedType = Object.prototype.hasOwnProperty.call(SHIPPING_ZH_SCAN_TYPE_MAP, typeTrimmed)
+                ? SHIPPING_ZH_SCAN_TYPE_MAP[typeTrimmed]
+                : typeTrimmed;
+            const isOutgoingScan = mappedType.trim().toLowerCase() === "outgoing scan";
 
             // 区域name <> "STUTTGART" && MID(三段码,5,3) <> "BAW" -> 移除
             if (!isStuttgartRegion && !isMidBaw) {
                 return null;
             }
 
-            // (MID(三段码,5,3) = "BAW" 或 区域为STUTTGART且MID为空且Right(3)=700) && 最新扫描机构名称含 BAW/ST/YOYI -> 进入 STRPending
+            // (MID(三段码,5,3) = "BAW" 或 区域为STUTTGART且MID为空且Left(3)=700) && 最新扫描机构名称含 BAW/ST/YOYI -> 进入 STRPending
             if (isStrZip && hasBawStYoyi) {
+                return { target: "STR", remark: "", isMidBaw, leftZip3 };
+            }
+
+            // 区域name = "STUTTGART" 且 (MID(三段码,5,3)="BAW" 或 MID为空且Left(3)=700) 且 最新扫描机构名称不含 BAW/ST/YOYI 且 last scan type = "Outgoing Scan" -> 进入 STRPending
+            if (isStuttgartRegion && isStrZip && !hasBawStYoyi && isOutgoingScan) {
                 return { target: "STR", remark: "", isMidBaw, leftZip3 };
             }
 
@@ -6444,6 +6452,7 @@
                             if (target[k] !== -1) nr[target[k]] = r[k];
                         }
                         nr._skipSignedMetrics = true;
+                        nr._zhPendingTarget = r._zhPendingTarget;
                         combinedData.push(nr);
                     });
                 }
@@ -6757,11 +6766,11 @@
                 }
 
                 const lspUpper = latestScanPoint.toUpperCase();
-                const hasValidLatestScanPoint = isScanInbound || lspUpper.includes("ST") || lspUpper.includes("BAW") || lspUpper.includes("YOYI");
+                const hasValidLatestScanPoint = isScanInbound || lspUpper.includes("ST") || lspUpper.includes("BAW") || lspUpper.includes("YOYI") || row._zhPendingTarget === "STR";
 
                 if (!isReturn && !isLost && !isSignedIdent && !isParcelSigned && isLastScanWithin15Days && hasValidLatestScanPoint) {
                     let nodispatchStation = "";
-                    if (isScanInbound || latestScanType === "Shipping HUB" || latestScanType === "Outgoing Scan") {
+                    if (isScanInbound || lstLower === "shipping hub" || lstLower === "outgoing scan") {
                         nodispatchStation = deliveryOutlet;
                     } else {
                         nodispatchStation = latestScanPoint;
