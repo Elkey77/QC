@@ -7286,10 +7286,17 @@
             return str.split(/[|\uFF5C/\uFF0F]/)[0].trim();
         }
 
+        function computePendingDeadLine(ascanRawDate, ascanDate, lastScanRawDate, lastScanDate, remarkVal) {
+            const isPudo = String(remarkVal || '').trim().toUpperCase() === 'PUDO';
+            return isPudo
+                ? calculateDeadLine(lastScanRawDate, lastScanDate, 8, 'mm/dd/yyyy')
+                : calculateDeadLine(ascanRawDate, ascanDate, 10, 'mm/dd/yyyy');
+        }
+
         const PENDING_DETAIL_HEADER = ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "client", "postcode", "Remark", "DriverID", "Problem", "DeadLine"];
 
         function buildPendingDetailRow(r, st, remarkVal, nowBerlin) {
-            const deadLineVal = calculateDeadLine(r.ascanRawDate, r.ascanDate, 10, 'mm/dd/yyyy');
+            const deadLineVal = computePendingDeadLine(r.ascanRawDate, r.ascanDate, r.lastScanRawDate, r.lastScanDate, remarkVal);
             return [
                 r.waybill,
                 resolveDateToMMDDYYYY(r.ascanRawDate, r.ascanDate),
@@ -7537,7 +7544,7 @@
                     lastScanRawDate: finalLastScanRawDate
                 };
                 const remarkVal = computeNodispatchRemark(updatedRecord, nowBerlin);
-                const deadLineVal = calculateDeadLine(r.ascanRawDate, r.ascanDate, 10, 'mm/dd/yyyy');
+                const deadLineVal = computePendingDeadLine(r.ascanRawDate, r.ascanDate, finalLastScanRawDate, finalLastScanDate, remarkVal);
 
                 aoa.push([
                     r.waybill,
