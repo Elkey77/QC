@@ -2656,6 +2656,20 @@
       return cleanPhoneNumber(phone);
     }
 
+    function buildDeliveryConfirmQrMessage(record) {
+      const rawDate = clean(record.signedDate || record.deliveryDate || "");
+      const dateLower = rawDate.toLowerCase();
+      const signedDate = (rawDate && rawDate !== "-" && dateLower !== "hotline" && dateLower !== "email")
+        ? rawDate
+        : "";
+      const rawPod = clean(record.podLocation || "");
+      const podLocation = (rawPod && rawPod !== "-") ? rawPod : "";
+
+      const datePart = signedDate ? ` am ${signedDate}` : "";
+      const podPart = podLocation ? ` und hier hinterlegt: ${podLocation}` : "";
+      return `Hallo! Ihr J&T Express-Paket wurde${datePart} zugestellt${podPart}. Könnten Sie uns bitte mit „Ja“ antworten, falls Sie es erhalten haben? Vielen Dank!`;
+    }
+
     function compactContactQrDuo(record, customMsgBody = null) {
       const isCallOnly = hasCallOnlyIndicators(record.phone);
       const callablePhone = cleanCallablePhone(record.phone);
@@ -2685,9 +2699,7 @@
       const hasExplicitEmptyMsg = customMsgBody === "";
       let msgBody = customMsgBody;
       if (!hasExplicitEmptyMsg && !msgBody) {
-        const waybill = record.waybill || record.shipmentId || "";
-        const waybillPart = waybill ? ` ${waybill}` : "";
-        msgBody = `Haben Sie dieses Paket schon erhalten?${waybillPart} Bitte antworten Sie mit 'JA' zur Bestätigung.`;
+        msgBody = buildDeliveryConfirmQrMessage(record);
       }
 
       const smsQrText = hasExplicitEmptyMsg
@@ -3002,7 +3014,9 @@
         return { topRightHtml: "", waSlotHtml: "" };
       }
 
-      const smsQrText = `sms:${cleanPhone}`;
+      const msgBody = buildDeliveryConfirmQrMessage(record);
+      const encodedMsg = encodeURIComponent(msgBody);
+      const smsQrText = `sms:${cleanPhone}?body=${encodedMsg}`;
       const smsItemHtml = `
         <div class="dnr-bad-pod-qr-item">
           <div class="qr-code" data-qr="${escapeHtml(smsQrText)}" data-size="58" data-level="L" aria-label="SMS ${escapeHtml(cleanPhone)}"></div>
@@ -3011,7 +3025,7 @@
       `;
 
       const waDigits = cleanPhone.replace(/\D/g, "");
-      const waQrText = waDigits ? `https://wa.me/${waDigits}` : "";
+      const waQrText = waDigits ? `https://wa.me/${waDigits}?text=${encodedMsg}` : "";
       const waItemHtml = waQrText
         ? `
           <div class="dnr-bad-pod-qr-item">
