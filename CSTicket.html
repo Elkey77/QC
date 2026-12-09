@@ -2970,17 +2970,23 @@
     // DNR Summarize Report & PNG Export Logic
     // ==========================================
     function renderDnrReports(records) {
-      exportDnrPngButtons.forEach(btn => { if (btn) btn.disabled = !records || records.length === 0; });
+      const filteredRecords = (records || []).filter(r => {
+        const isCustomerBlame = clean(r.finalBlame).toLowerCase() === "customer";
+        const isFoundYes = isYes(r.found);
+        return !isCustomerBlame && !isFoundYes;
+      });
+
+      exportDnrPngButtons.forEach(btn => { if (btn) btn.disabled = filteredRecords.length === 0; });
 
       if (!dnrReports) return;
-      if (!records || !records.length) {
+      if (!filteredRecords.length) {
         dnrReports.className = "empty";
         dnrReports.textContent = "No DNR report data found in the Excel file.";
         return;
       }
 
       // Group records by station
-      const sorted = [...records].sort(sortByStationAndDriver);
+      const sorted = [...filteredRecords].sort(sortByStationAndDriver);
       const stationMap = new Map();
       sorted.forEach(rec => {
         const st = rec.station || "Unknown";
