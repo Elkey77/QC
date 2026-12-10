@@ -618,6 +618,10 @@
                             <input type="checkbox" class="scan-time-chk" value="str-station-last-scan" onchange="toggleScanTimeOpt()">
                             STR station last scan
                         </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="scan-time-chk" value="package-scan" onchange="toggleScanTimeOpt()">
+                            Package scan
+                        </label>
                     </div>
 
                     <!-- Scan Type Options -->
@@ -664,6 +668,12 @@
                             <ul>
                                 <li>When <code>STR station last scan</code> is checked, filters scan records for each waybill where <strong>Scanning DSP</strong> contains <code>"BAW"</code> (case-insensitive) and extracts the latest record's <code>date</code> (<code>mm/dd hh:mm:ss</code>), <code>type/status</code>, and <code>station</code>.</li>
                                 <li>If a waybill has no scan record with <code>Scanning DSP</code> containing <code>"BAW"</code>, the waybill is retained and its <code>date</code>, <code>type</code>, and <code>station</code> values are left blank.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Package scan Option Logic</strong>:
+                            <ul>
+                                <li>When <code>Package scan</code> is checked, filters scan records for each waybill where <strong>Scan type</strong> equals <code>"Package scan"</code> (case-insensitive) and extracts the latest record's <code>date</code> (<code>yyyy/mm/dd hh:mm</code>), <code>type</code>, <code>station</code> (original <code>Scanning Site</code>), <code>Scanner</code>, and <code>Package number</code> (from <code>Package number/box number</code>).</li>
+                                <li>If a waybill has no <code>Package scan</code> record, the waybill is retained and its fields are left blank.</li>
                             </ul>
                         </li>
                         <li><strong>SLA Option Logic (latest scan + first scan)</strong>:
@@ -2837,6 +2847,16 @@
             return `${month}/${day} ${hours}:${minutes}:${seconds}`;
         }
 
+        function formatDateToYYYYMMDDHHMM(date) {
+            if (!date || !(date instanceof Date) || isNaN(date.getTime())) return '';
+            const year = date.getUTCFullYear();
+            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(date.getUTCDate()).padStart(2, '0');
+            const hours = String(date.getUTCHours()).padStart(2, '0');
+            const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+            return `${year}/${month}/${day} ${hours}:${minutes}`;
+        }
+
         function extractCleanRowsFromFile(rawRows) {
             if (!rawRows || rawRows.length === 0) return { header: [], data: [] };
             let headerRowIdx = -1;
@@ -3150,6 +3170,21 @@
                 scanningSiteIdx = 6; // fallback to Column G (last scan station)
             }
 
+            // Find "Package number/box number"
+            const packageNumberHeaders = [
+                "package number/box number",
+                "package number / box number",
+                "package number",
+                "box number",
+                "包号",
+                "集包号"
+            ];
+            let packageNumberIdx = -1;
+            for (const pnh of packageNumberHeaders) {
+                packageNumberIdx = headers.findIndex(h => h === pnh || h.includes(pnh));
+                if (packageNumberIdx !== -1) break;
+            }
+
             // Filter out DE-HQ and STUTTGART scan records (applicable to all tabs)
             let deHqFilteredCount = 0;
             let stuttgartFilteredCount = 0;
@@ -3280,6 +3315,31 @@
                     date: formatDateToMMDDHHMMSS(matchedItem.date),
                     scanType: String(matchedItem.row[scanTypeIdx] !== undefined ? matchedItem.row[scanTypeIdx] : '').trim(),
                     station: dspVal
+                };
+            };
+
+            const extractPackageScanData = (group) => {
+                if (!group || group.length === 0) {
+                    return { date: "", scanType: "", station: "", scanner: "", packageNumber: "" };
+                }
+                // group is already sorted descending by Scanning Time (newest first)
+                const matchedItem = group.find(it => {
+                    const st = String(it.row[scanTypeIdx] !== undefined ? it.row[scanTypeIdx] : '').trim().toLowerCase();
+                    return st === "package scan";
+                });
+                if (!matchedItem) {
+                    return { date: "", scanType: "", station: "", scanner: "", packageNumber: "" };
+                }
+                const d = extractScanItemData(matchedItem, false);
+                const pkgNum = (packageNumberIdx !== -1 && matchedItem.row[packageNumberIdx] !== undefined)
+                    ? String(matchedItem.row[packageNumberIdx]).trim()
+                    : "";
+                return {
+                    date: formatDateToYYYYMMDDHHMM(matchedItem.date),
+                    scanType: d.scanType,
+                    station: d.station,
+                    scanner: d.scanner,
+                    packageNumber: pkgNum
                 };
             };
 
@@ -3635,6 +3695,36 @@
                         rowObj["STR station last scan station"] = d.station;
                         processedRecords.push(rowObj);
                     }
+                } else if (singleOpt === 'package-scan') {
+                    sheetName = "PackageScanRecords";
+                    fileName = "PackageScanRecord.xlsx";
+                    exportHeaders = ["waybill", "client"];
+                    if (hasNoUpdateMoreThan5) exportHeaders.push("NoUpdate more than 5");
+                    exportHeaders = exportHeaders.concat([
+                        "Package scan date",
+                        "Package scan type",
+                        "Package scan station",
+                        "Scanner",
+                        "Package number"
+                    ]);
+
+                    for (const waybill in waybillGroups) {
+                        const group = waybillGroups[waybill];
+                        const d = extractPackageScanData(group);
+                        const rowObj = {
+                            "waybill": waybill,
+                            "client": getClientValue(waybill, group[0].row)
+                        };
+                        if (hasNoUpdateMoreThan5) {
+                            rowObj["NoUpdate more than 5"] = getNoUpdateMoreThan5(group);
+                        }
+                        rowObj["Package scan date"] = d.date;
+                        rowObj["Package scan type"] = d.scanType;
+                        rowObj["Package scan station"] = d.station;
+                        rowObj["Scanner"] = d.scanner;
+                        rowObj["Package number"] = d.packageNumber;
+                        processedRecords.push(rowObj);
+                    }
                 } else {
                     // Single scan type selected (e.g. other departure, STR arrive)
                     const typeName = singleOpt;
@@ -3682,24 +3772,28 @@
                     else if (tOpt === "first") prefix = "first scan";
                     else if (tOpt === "multiple-transfer-over-5") prefix = "Multiple Transfer Over 5";
                     else if (tOpt === "str-station-last-scan") prefix = "STR station last scan";
+                    else if (tOpt === "package-scan") prefix = "Package scan";
 
                     if (tOpt === "multiple-transfer-over-5") {
-                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: true, isStrStationLastScan: false });
+                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: true, isStrStationLastScan: false, isPackageScan: false });
                     } else if (tOpt === "str-station-last-scan") {
-                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: false, isStrStationLastScan: true });
+                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: false, isStrStationLastScan: true, isPackageScan: false });
+                    } else if (tOpt === "package-scan") {
+                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: false, isStrStationLastScan: false, isPackageScan: true });
                     } else {
-                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: false, isStrStationLastScan: false });
+                        optDescriptors.push({ type: 'time', key: tOpt, prefix: prefix, isMultiTransfer: false, isStrStationLastScan: false, isPackageScan: false });
                     }
                 });
 
                 selectedTypeOpts.forEach(stOpt => {
-                    optDescriptors.push({ type: 'type', key: stOpt, prefix: stOpt, isMultiTransfer: false, isStrStationLastScan: false });
+                    optDescriptors.push({ type: 'type', key: stOpt, prefix: stOpt, isMultiTransfer: false, isStrStationLastScan: false, isPackageScan: false });
                 });
 
                 // Sort descriptors: first scan is ALWAYS first, latest scan is ALWAYS last, intermediate options in middle
                 const getOptionPriority = (desc) => {
                     if (desc.type === 'time') {
                         if (desc.key === 'first') return 1;                   // first scan always first
+                        if (desc.key === 'package-scan') return 65;           // Package scan
                         if (desc.key === 'str-station-last-scan') return 70;  // STR station last scan
                         if (desc.key === 'second-latest') return 80;          // latest second scan
                         if (desc.key === 'multiple-transfer-over-5') return 90;
@@ -3738,6 +3832,15 @@
                             `${desc.prefix}-scan station`
                         ];
                         exportHeaders = exportHeaders.concat(strCols);
+                    } else if (desc.isPackageScan) {
+                        const pkgCols = [
+                            `${desc.prefix}-scan date`,
+                            `${desc.prefix}-scan station`,
+                            `${desc.prefix}-scan type`,
+                            `${desc.prefix}-Scanner`,
+                            "Package number"
+                        ];
+                        exportHeaders = exportHeaders.concat(pkgCols);
                     } else {
                         const cols = [
                             `${desc.prefix}-scan date`,
@@ -3836,6 +3939,14 @@
                             rowObj[`${desc.prefix}-scan date`] = d.date;
                             rowObj[`${desc.prefix}-scan type`] = d.scanType;
                             rowObj[`${desc.prefix}-scan station`] = d.station;
+                            hasAnyMatchedData = true;
+                        } else if (desc.isPackageScan) {
+                            const d = extractPackageScanData(group);
+                            rowObj[`${desc.prefix}-scan date`] = d.date;
+                            rowObj[`${desc.prefix}-scan station`] = d.station;
+                            rowObj[`${desc.prefix}-scan type`] = d.scanType;
+                            rowObj[`${desc.prefix}-Scanner`] = d.scanner;
+                            rowObj["Package number"] = d.packageNumber;
                             hasAnyMatchedData = true;
                         } else if (desc.type === 'time') {
                             let item = null;
@@ -4010,6 +4121,20 @@
                             <li><code>STR station last scan date</code> (Latest BAW scan time, formatted as mm/dd hh:mm:ss)</li>
                             <li><code>STR station last scan type</code> (Latest BAW status / scan type)</li>
                             <li><code>STR station last scan station</code> (Latest BAW Scanning DSP)</li>
+                        `;
+                    }
+                } else if (singleOpt === 'package-scan') {
+                    if (tabScanRecords) tabScanRecords.textContent = "Package scan";
+                    if (titleElem) titleElem.innerHTML = "Package scan Data Cleaning Logic";
+                    if (descElem) descElem.innerHTML = "For each unique <strong>waybill (Column A)</strong>, filters scan records where <strong>Scan type</strong> equals <code>Package scan</code> (case-insensitive) and retains the record with the latest <strong>scan time</strong> (if no matching Package scan record exists, keeps the waybill and leaves fields blank).";
+                    if (columnsElem) {
+                        columnsElem.innerHTML = `
+                            ${getBaseColumnsHtml()}
+                            <li><code>Package scan date</code> (Latest Package scan time, formatted as yyyy/mm/dd hh:mm)</li>
+                            <li><code>Package scan type</code> (Scan type)</li>
+                            <li><code>Package scan station</code> (Original Scanning Site)</li>
+                            <li><code>Scanner</code> (Column Y, or Dispatcher or receiver if it has a value)</li>
+                            <li><code>Package number</code> (Value from <code>Package number/box number</code>)</li>
                         `;
                     }
                 } else if (singleOpt === 'other departure') {
