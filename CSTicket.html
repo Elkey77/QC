@@ -1115,6 +1115,76 @@
       color: #1d4ed8;
     }
 
+    /* --- PUDO Tab Styling --- */
+    .pudo-tickets-container {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5mm;
+    }
+    .pudo-card {
+      border: 1px solid #cfd8e3;
+      border-radius: 6px;
+      padding: 3mm 3.5mm;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 2.2mm;
+      box-sizing: border-box;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .pudo-info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.8mm 3mm;
+    }
+    .pudo-info-cell-wide {
+      grid-column: span 2;
+    }
+    .pudo-info-cell-full {
+      grid-column: span 3;
+    }
+    .pudo-msg-preview {
+      font-size: 9px;
+      line-height: 1.35;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 1.5mm 2.5mm;
+      word-break: break-word;
+    }
+    .pudo-qr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12mm;
+      padding-top: 2mm;
+      border-top: 1px dashed #cfd8e3;
+    }
+    .pudo-qr-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2mm;
+      min-width: 26mm;
+    }
+    .pudo-qr-item .qr-code,
+    .pudo-qr-item .qr-code canvas,
+    .pudo-qr-item .qr-code img,
+    .pudo-qr-item .qr-image {
+      width: 22mm !important;
+      height: 22mm !important;
+      display: block;
+    }
+    .pudo-qr-caption {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-align: center;
+    }
+
     @media print {
       body { background: #fff; }
       .sidebar, .result-head, .tabs-nav, .slogan-form, .slogan-preview-title, .call-to-sign-toolbar { display: none !important; }
@@ -1125,7 +1195,8 @@
       body:not(.printing-slogan) #sloganView,
       body:not(.printing-slogan) #dnrSummarizeView,
       body:not(.printing-slogan) #callToSignView,
-      body:not(.printing-slogan) #reDeliverView { display: none !important; }
+      body:not(.printing-slogan) #reDeliverView,
+      body:not(.printing-slogan) #pudoView { display: none !important; }
       body:not(.printing-slogan) #csPaperView { display: block !important; }
       body:not(.printing-slogan) .paper {
         width: 210mm;
@@ -1195,6 +1266,13 @@
       <input id="reDeliverFile" type="file" accept=".xlsx,.xls">
       <button type="button" id="exportReDeliverPdfBtnSidebar" class="btn-slogan-pdf" disabled>export ReDeliver PDF</button>
       <div id="reDeliverStatus" class="status">Waiting for ReDeliver Excel file.</div>
+
+      <hr style="border: 0; border-top: 1px solid var(--line); margin: 16px 0;">
+      <h2 style="margin: 0 0 8px; font-size: 16px;">Import PUDO Msg</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.4;">Upload PUDO Excel (Headers: waybill, phone, PUDO Name, PUDO Address, GoogleLink).</p>
+      <input id="pudoFile" type="file" accept=".xlsx,.xls">
+      <button type="button" id="exportPudoPdfBtnSidebar" class="btn-slogan-pdf" disabled>export PUDO PDF</button>
+      <div id="pudoStatus" class="status">Waiting for PUDO Excel file.</div>
     </aside>
 
     <section class="panel">
@@ -1205,6 +1283,7 @@
           <button type="button" class="tab-btn" id="tabSlogan" data-tab="slogan">Slogan Tab</button>
           <button type="button" class="tab-btn" id="tabCallToSign" data-tab="callToSign">CallToSign</button>
           <button type="button" class="tab-btn" id="tabReDeliver" data-tab="reDeliver">ReDeliver</button>
+          <button type="button" class="tab-btn" id="tabPudo" data-tab="pudo">PUDO</button>
         </div>
         <div class="result-actions" id="csPaperActions">
           <button id="exportHubBtnTop" disabled>export paper by hub</button>
@@ -1222,6 +1301,9 @@
         </div>
         <div class="result-actions" id="reDeliverTopActions" style="display: none;">
           <button type="button" id="exportReDeliverPdfBtn" class="btn-slogan-pdf" disabled>Export PDF</button>
+        </div>
+        <div class="result-actions" id="pudoTopActions" style="display: none;">
+          <button type="button" id="exportPudoPdfBtn" class="btn-slogan-pdf" disabled>Export PDF</button>
         </div>
       </div>
 
@@ -1256,6 +1338,11 @@
       <!-- ReDeliver View -->
       <div id="reDeliverView" class="tab-view" style="display: none;">
         <div id="reDeliverPapers" class="empty">No ReDeliver paper generated yet. Please upload an Excel file.</div>
+      </div>
+
+      <!-- PUDO View -->
+      <div id="pudoView" class="tab-view" style="display: none;">
+        <div id="pudoPapers" class="empty">No PUDO paper generated yet. Please upload an Excel file.</div>
       </div>
     </section>
   </main>
@@ -1296,7 +1383,10 @@
       customerReachable: ["customer reachable", "customerreachable", "reachable"],
       times: ["times"],
       postCode: ["postcode", "post code", "postal code", "zip", "plz"],
-      podToDo: ["pod to-do", "pod todo", "pod to do", "pod_todo", "pod_to_do"]
+      podToDo: ["pod to-do", "pod todo", "pod to do", "pod_todo", "pod_to_do"],
+      pudoName: ["pudo name", "pudoname", "pudo_name", "pudo"],
+      pudoAddress: ["pudo address", "pudoaddress", "pudo_address"],
+      googleLink: ["googlelink", "google link", "google_link", "google maps", "maps link"]
     };
 
     fileInput.addEventListener("change", async () => {
@@ -1334,8 +1424,9 @@
           });
 
           missingCustomerInfoRows = candidates.filter(record => !hasRequiredCustomerInfo(record)).length;
-          printable = candidates
+          const allRecords = candidates
             .map(({ row, index, ...record }) => record);
+          printable = allRecords.filter(isFoundNoAndDriverBlame);
 
           const paginated = groupAndPaginateByStationAndDriver(printable);
           driverPages = paginated.pages;
@@ -1343,7 +1434,7 @@
           totalStations = paginated.totalStations;
 
           renderPapers(driverPages);
-          scheduleDnrAndSloganRender(printable);
+          scheduleDnrAndSloganRender(allRecords);
         } catch (paperBuildError) {
           renderPapers([]);
           scheduleDnrAndSloganRender([]);
@@ -1719,6 +1810,20 @@
 
     function isYes(value) {
       return clean(value).toLowerCase() === "yes";
+    }
+
+    function isNo(value) {
+      const normalized = clean(value).toLowerCase();
+      return normalized === "no" || normalized === "n" || normalized === "否" || normalized === "false";
+    }
+
+    function isDriverBlame(value) {
+      const normalized = clean(value).toLowerCase();
+      return normalized === "driver" || normalized.includes("driver");
+    }
+
+    function isFoundNoAndDriverBlame(record) {
+      return Boolean(record && isNo(record.found) && isDriverBlame(record.finalBlame));
     }
 
     function parseExcelDateMmDd(cell) {
@@ -2667,6 +2772,7 @@
       return cleanPhoneNumber(phone);
     }
 
+    // DNRMsg: Standard delivery confirmation message used in CS Paper & DNRSummarize
     function buildDeliveryConfirmQrMessage(record) {
       const rawDate = clean(record.signedDate || record.deliveryDate || "");
       const dateLower = rawDate.toLowerCase();
@@ -2970,11 +3076,7 @@
     // DNR Summarize Report & PNG Export Logic
     // ==========================================
     function renderDnrReports(records) {
-      const filteredRecords = (records || []).filter(r => {
-        const isCustomerBlame = clean(r.finalBlame).toLowerCase() === "customer";
-        const isFoundYes = isYes(r.found);
-        return !isCustomerBlame && !isFoundYes;
-      });
+      const filteredRecords = (records || []).filter(isFoundNoAndDriverBlame);
 
       exportDnrPngButtons.forEach(btn => { if (btn) btn.disabled = filteredRecords.length === 0; });
 
@@ -3491,16 +3593,19 @@
     const tabSlogan = document.getElementById("tabSlogan");
     const tabCallToSign = document.getElementById("tabCallToSign");
     const tabReDeliver = document.getElementById("tabReDeliver");
+    const tabPudo = document.getElementById("tabPudo");
     const csPaperView = document.getElementById("csPaperView");
     const dnrSummarizeView = document.getElementById("dnrSummarizeView");
     const sloganView = document.getElementById("sloganView");
     const callToSignView = document.getElementById("callToSignView");
     const reDeliverView = document.getElementById("reDeliverView");
+    const pudoView = document.getElementById("pudoView");
     const csPaperActions = document.getElementById("csPaperActions");
     const dnrTopActions = document.getElementById("dnrTopActions");
     const sloganTopActions = document.getElementById("sloganTopActions");
     const callToSignTopActions = document.getElementById("callToSignTopActions");
     const reDeliverTopActions = document.getElementById("reDeliverTopActions");
+    const pudoTopActions = document.getElementById("pudoTopActions");
 
     const sloganStatusTag = document.getElementById("sloganStatusTag");
     const sloganPapersContainer = document.getElementById("sloganPapersContainer");
@@ -3602,18 +3707,21 @@
       if (tabSlogan) tabSlogan.classList.toggle("active", tab === "slogan");
       if (tabCallToSign) tabCallToSign.classList.toggle("active", tab === "callToSign");
       if (tabReDeliver) tabReDeliver.classList.toggle("active", tab === "reDeliver");
+      if (tabPudo) tabPudo.classList.toggle("active", tab === "pudo");
 
       if (csPaperView) csPaperView.style.display = tab === "csPaper" ? "block" : "none";
       if (dnrSummarizeView) dnrSummarizeView.style.display = tab === "dnrSummarize" ? "block" : "none";
       if (sloganView) sloganView.style.display = tab === "slogan" ? "block" : "none";
       if (callToSignView) callToSignView.style.display = tab === "callToSign" ? "block" : "none";
       if (reDeliverView) reDeliverView.style.display = tab === "reDeliver" ? "block" : "none";
+      if (pudoView) pudoView.style.display = tab === "pudo" ? "block" : "none";
 
       if (csPaperActions) csPaperActions.style.display = tab === "csPaper" ? "flex" : "none";
       if (dnrTopActions) dnrTopActions.style.display = tab === "dnrSummarize" ? "flex" : "none";
       if (sloganTopActions) sloganTopActions.style.display = tab === "slogan" ? "flex" : "none";
       if (callToSignTopActions) callToSignTopActions.style.display = tab === "callToSign" ? "flex" : "none";
       if (reDeliverTopActions) reDeliverTopActions.style.display = tab === "reDeliver" ? "flex" : "none";
+      if (pudoTopActions) pudoTopActions.style.display = tab === "pudo" ? "flex" : "none";
 
       if (tab === "dnrSummarize") {
         ensureDnrRendered();
@@ -3627,6 +3735,7 @@
     if (tabSlogan) tabSlogan.addEventListener("click", () => switchTab("slogan"));
     if (tabCallToSign) tabCallToSign.addEventListener("click", () => switchTab("callToSign"));
     if (tabReDeliver) tabReDeliver.addEventListener("click", () => switchTab("reDeliver"));
+    if (tabPudo) tabPudo.addEventListener("click", () => switchTab("pudo"));
 
     function getPodGridDimensions(n) {
       if (n <= 1) return { cols: 1, rows: 1 };
@@ -4372,6 +4481,273 @@
 
     exportReDeliverPdfButtons.forEach(btn => {
       if (btn) btn.addEventListener("click", exportReDeliverPdf);
+    });
+
+    // ==========================================
+    // PUDO Tab Logic
+    // ==========================================
+    const PUDO_TICKETS_PER_PAGE = 4;
+    const pudoFile = document.getElementById("pudoFile");
+    const pudoStatus = document.getElementById("pudoStatus");
+    const pudoPapers = document.getElementById("pudoPapers");
+    const exportPudoPdfButtons = [
+      document.getElementById("exportPudoPdfBtn"),
+      document.getElementById("exportPudoPdfBtnSidebar")
+    ];
+
+    function rowToPudoRecord(row, index, order) {
+      const waybill = index.waybill >= 0
+        ? valueAt(row, index.waybill)
+        : (index.shipmentId >= 0 ? valueAt(row, index.shipmentId) : "");
+      const phone = index.phone >= 0 ? valueAt(row, index.phone) : "";
+      const pudoName = index.pudoName >= 0 ? valueAt(row, index.pudoName) : "";
+      const pudoAddress = index.pudoAddress >= 0
+        ? valueAt(row, index.pudoAddress)
+        : (index.address >= 0 ? valueAt(row, index.address) : "");
+      const googleLink = index.googleLink >= 0 ? valueAt(row, index.googleLink) : "";
+
+      return {
+        order,
+        waybill,
+        phone,
+        pudoName,
+        pudoAddress,
+        googleLink
+      };
+    }
+
+    function buildPudoMsg(record) {
+      const waybill = clean(record.waybill || "") || "-";
+      const pudoName = clean(record.pudoName || "") || "-";
+      const pudoAddress = clean(record.pudoAddress || "") || "-";
+      const googleLink = clean(record.googleLink || "") || "-";
+      return `Come to get your parcel! Your parcel ${waybill} put at ${pudoName}, Address: ${pudoAddress}, Address Google Link: ${googleLink}`;
+    }
+
+    function pudoQrCodesHtml(record) {
+      const isCallOnly = hasCallOnlyIndicators(record.phone);
+      const callablePhone = cleanCallablePhone(record.phone);
+      const cleanPhone = cleanPhoneNumber(record.phone);
+
+      if (!callablePhone && !cleanPhone) {
+        return `
+          <div class="pudo-qr-row">
+            <div class="ticket-sms-placeholder">
+              <span>Keine Tel.<br>vorhanden</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (isCallOnly && callablePhone) {
+        const callQrText = `tel:${callablePhone}`;
+        return `
+          <div class="pudo-qr-row">
+            <div class="pudo-qr-item">
+              <div class="qr-code qr-call-code" data-qr="${escapeHtml(callQrText)}" data-size="88" data-level="L" aria-label="CallQRcode ${escapeHtml(callablePhone)}"></div>
+              <div class="pudo-qr-caption call-color">CallQRcode</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!cleanPhone) {
+        return `
+          <div class="pudo-qr-row">
+            <div class="ticket-sms-placeholder">
+              <span>Keine Tel.<br>vorhanden</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const pudoMsg = buildPudoMsg(record);
+      const encodedMsg = encodeURIComponent(pudoMsg);
+      const smsQrText = `sms:${cleanPhone}?body=${encodedMsg}`;
+      const waDigits = cleanPhone.replace(/\D/g, "");
+      const waQrText = waDigits ? `https://wa.me/${waDigits}?text=${encodedMsg}` : "";
+
+      const waItemHtml = waQrText
+        ? `
+          <div class="pudo-qr-item">
+            <div class="qr-code" data-qr="${escapeHtml(waQrText)}" data-size="88" data-level="L" aria-label="WAQrCode ${escapeHtml(cleanPhone)}"></div>
+            <div class="pudo-qr-caption wa-color">WAQrCode</div>
+          </div>
+        `
+        : "";
+
+      const smsItemHtml = `
+        <div class="pudo-qr-item">
+          <div class="qr-code" data-qr="${escapeHtml(smsQrText)}" data-size="88" data-level="L" aria-label="SMSQrCode ${escapeHtml(cleanPhone)}"></div>
+          <div class="pudo-qr-caption sms-color">SMSQrCode</div>
+        </div>
+      `;
+
+      return `
+        <div class="pudo-qr-row">
+          ${waItemHtml}
+          ${smsItemHtml}
+        </div>
+      `;
+    }
+
+    function groupAndPaginateByPudoName(records) {
+      const sorted = [...records].sort((left, right) => {
+        const pLeft = left.pudoName || "Unknown";
+        const pRight = right.pudoName || "Unknown";
+        const cmp = pLeft.localeCompare(pRight, undefined, { numeric: true, sensitivity: "base" });
+        if (cmp !== 0) return cmp;
+        return (left.order || 0) - (right.order || 0);
+      });
+
+      const pudoGroups = new Map();
+      sorted.forEach(record => {
+        const pudoKey = record.pudoName || "Unknown";
+        if (!pudoGroups.has(pudoKey)) {
+          pudoGroups.set(pudoKey, { pudoName: pudoKey, records: [] });
+        }
+        pudoGroups.get(pudoKey).records.push(record);
+      });
+
+      const pages = [];
+      pudoGroups.forEach(group => {
+        const total = group.records.length;
+        const totalPages = Math.ceil(total / PUDO_TICKETS_PER_PAGE);
+        for (let i = 0; i < total; i += PUDO_TICKETS_PER_PAGE) {
+          pages.push({
+            pudoName: group.pudoName,
+            pageIndex: Math.floor(i / PUDO_TICKETS_PER_PAGE) + 1,
+            totalPages,
+            totalPudoTickets: total,
+            startIndex: i,
+            records: group.records.slice(i, i + PUDO_TICKETS_PER_PAGE)
+          });
+        }
+      });
+
+      return { pages, totalPudos: pudoGroups.size };
+    }
+
+    function pudoCardTemplate(record, itemIndex) {
+      const pudoMsg = buildPudoMsg(record);
+      return `
+        <div class="pudo-card">
+          <div class="pudo-info-grid">
+            <div class="call-to-sign-cell">
+              <div class="call-to-sign-cell-head">
+                <span class="ticket-index-tag">#${itemIndex}</span>
+                <span>Waybill</span>
+              </div>
+              <div class="call-to-sign-cell-val">${escapeHtml(record.waybill || "-")}</div>
+            </div>
+            <div class="call-to-sign-cell">
+              <div class="call-to-sign-cell-head">Phone</div>
+              <div class="call-to-sign-cell-val">${escapeHtml(formatDisplayPhone(record.phone))}</div>
+            </div>
+            <div class="call-to-sign-cell">
+              <div class="call-to-sign-cell-head">PUDO Name</div>
+              <div class="call-to-sign-cell-val">${escapeHtml(record.pudoName || "-")}</div>
+            </div>
+            <div class="call-to-sign-cell pudo-info-cell-wide">
+              <div class="call-to-sign-cell-head">PUDO Address</div>
+              <div class="call-to-sign-cell-val">${escapeHtml(record.pudoAddress || "-")}</div>
+            </div>
+            <div class="call-to-sign-cell">
+              <div class="call-to-sign-cell-head">GoogleLink</div>
+              <div class="call-to-sign-cell-val">${escapeHtml(record.googleLink || "-")}</div>
+            </div>
+          </div>
+          <div class="pudo-msg-preview"><strong>PUDOMsg:</strong> ${escapeHtml(pudoMsg)}</div>
+          ${pudoQrCodesHtml(record)}
+        </div>
+      `;
+    }
+
+    function pudoPageTemplate(page) {
+      const startIdx = page.startIndex ?? 0;
+      const cardsHtml = page.records
+        .map((record, idx) => pudoCardTemplate(record, startIdx + idx + 1))
+        .join("");
+
+      return `
+        <article class="paper" data-pudo="${escapeHtml(page.pudoName)}">
+          <div class="meta-line">
+            <div class="meta-group">
+              <span><strong>PUDO Name:</strong> ${escapeHtml(page.pudoName)}</span>
+            </div>
+            <div class="meta-group">
+              <span class="meta-badge">Seite ${page.pageIndex} / ${page.totalPages} (PUDO Gesamt: ${page.totalPudoTickets})</span>
+              <span style="white-space: nowrap;"><strong>Datum:</strong> ${escapeHtml(today())}</span>
+            </div>
+          </div>
+
+          <div class="pudo-tickets-container">
+            ${cardsHtml}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPudoPapers(pages) {
+      exportPudoPdfButtons.forEach(btn => {
+        if (btn) btn.disabled = pages.length === 0;
+      });
+
+      if (!pages.length) {
+        pudoPapers.className = "empty";
+        pudoPapers.textContent = "No PUDO ticket data found in the Excel file.";
+        return;
+      }
+
+      pudoPapers.className = "";
+      pudoPapers.innerHTML = pages.map(page => pudoPageTemplate(page)).join("");
+      hydrateQrCodes();
+    }
+
+    if (pudoFile) {
+      pudoFile.addEventListener("change", async () => {
+        const file = pudoFile.files[0];
+        if (!file) return;
+
+        try {
+          pudoStatus.innerHTML = `<strong>Status:</strong> Reading Excel file...`;
+          const workbook = await readWorkbook(file);
+          const rows = sheetToRows(workbook.Sheets[workbook.SheetNames[0]]);
+          const headers = rows[0] || [];
+          const dataRows = rows.slice(1);
+          const index = buildColumnIndex(headers);
+
+          const records = [];
+          dataRows.forEach(row => {
+            if (!row.some(cellHasContent)) return;
+            records.push(rowToPudoRecord(row, index, records.length));
+          });
+
+          const { pages, totalPudos } = groupAndPaginateByPudoName(records);
+          renderPudoPapers(pages);
+          switchTab("pudo");
+
+          pudoStatus.innerHTML = `<strong>File:</strong> ${escapeHtml(file.name)} | <strong>Rows:</strong> ${records.length} | <strong>PUDOs:</strong> ${totalPudos} | <strong>Pages:</strong> ${pages.length}`;
+        } catch (error) {
+          renderPudoPapers([]);
+          pudoStatus.innerHTML = `<strong style="color:#b91c1c;">Error:</strong> ${escapeHtml(error.message || String(error))}`;
+          console.error(error);
+        }
+      });
+    }
+
+    function exportPudoPdf() {
+      return exportPapersToPdf({
+        containerSelector: "#pudoPapers .paper",
+        statusEl: pudoStatus,
+        buttons: exportPudoPdfButtons,
+        fileName: `PUDO_${getTodayString()}.pdf`,
+        label: "PUDO"
+      });
+    }
+
+    exportPudoPdfButtons.forEach(btn => {
+      if (btn) btn.addEventListener("click", exportPudoPdf);
     });
   </script>
 </body>
