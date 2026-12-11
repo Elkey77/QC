@@ -733,6 +733,9 @@
       justify-content: space-between;
       align-items: center;
     }
+    .dnr-section-title.return-title {
+      background: #0f766e;
+    }
     .dnr-section-title.bad-pod-title {
       background: #b91c1c;
       font-size: 14.5px;
@@ -1408,6 +1411,8 @@
         let totalDrivers = 0;
         let totalStations = 0;
 
+        currentReturnByStation = parseReturnSheet(workbook);
+
         try {
           const rows = sheetToRows(workbook.Sheets[workbook.SheetNames[0]]);
           const headers = rows[0] || [];
@@ -1446,6 +1451,7 @@
 
         updateStatus(file.name, dataRows.length, printable.length, totalDrivers, driverPages.length, missingCustomerInfoRows, paperError, totalStations);
       } catch (error) {
+        currentReturnByStation = new Map();
         renderPapers([]);
         scheduleDnrAndSloganRender([]);
         statusBox.textContent = `Excel file could not be read: ${error.message || error}`;
@@ -3073,21 +3079,178 @@
     }
 
     // ==========================================
+    // Return Sheet Parsing & DNR Summarize Logic
+    // ==========================================
+    function parseReturnNumber(cell) {
+      const raw = rawValue(cell);
+      if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+      const str = clean(cell).replace(/,/g, "").replace(/%$/, "").trim();
+      if (!str || str === "-") return 0;
+      const num = Number(str);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function parseReturnSheet(workbook) {
+      const result = new Map();
+      if (!workbook || !Array.isArray(workbook.SheetNames)) return result;
+
+      const returnSheetName = workbook.SheetNames.find(name => String(name || "").trim() === "Return")
+        || workbook.SheetNames.find(name => String(name || "").trim().toLowerCase() === "return");
+      if (!returnSheetName || !workbook.Sheets || !workbook.Sheets[returnSheetName]) return result;
+
+      const rows = sheetToRows(workbook.Sheets[returnSheetName]);
+      if (!rows || rows.length < 2) return result;
+
+      const headers = rows[0] || [];
+      const findCol = (aliases) => {
+        for (let c = 0; c < headers.length; c += 1) {
+          const h = normalizeHeader(headers[c]);
+          if (aliases.includes(h)) return c;
+        }
+        return -1;
+      };
+
+      const col = {
+        date: findCol(["date"]),
+        station: findCol(["station"]),
+        driver: findCol(["driver"]),
+        shouldReturn: findCol(["shouldreturn", "should return"]),
+        returned: findCol(["returned"]),
+        noReturn: findCol(["noreturn", "no return"])
+      };
+
+      if (col.date === -1 || col.station === -1 || col.driver === -1) return result;
+
+      // Group valid rows by station
+      const stationRowsMap = new Map();
+      rows.slice(1).forEach((row, idx) => {
+        if (!row || !row.some(cellHasContent)) return;
+        const station = clean(row[col.station]);
+        if (!station) return;
+
+        const parsedDate = parseExcelDateMmDd(row[col.date]);
+        if (!parsedDate.mmdd) return;
+
+        const driver = clean(row[col.driver]) || "Unknown";
+        const shouldReturn = col.shouldReturn !== -1 ? parseReturnNumber(row[col.shouldReturn]) : 0;
+        const returned = col.returned !== -1 ? parseReturnNumber(row[col.returned]) : 0;
+        const noReturn = col.noReturn !== -1 ? parseReturnNumber(row[col.noReturn]) : 0;
+
+        if (!stationRowsMap.has(station)) stationRowsMap.set(station, []);
+        stationRowsMap.get(station).push({
+          station,
+          dateMmDd: parsedDate.mmdd,
+          dateSort: parsedDate.sortVal,
+          rowOrder: idx,
+          driver,
+          shouldReturn,
+          returned,
+          noReturn
+        });
+      });
+
+      stationRowsMap.forEach((stRows, station) => {
+        if (!stRows.length) return;
+
+        // Per-station latest delivery date
+        let maxSort = -Infinity;
+        let latestMmDd = "";
+        let hasFiniteSort = false;
+
+        stRows.forEach(r => {
+          if (Number.isFinite(r.dateSort)) {
+            hasFiniteSort = true;
+            if (r.dateSort > maxSort) {
+              maxSort = r.dateSort;
+              latestMmDd = r.dateMmDd;
+            }
+          }
+        });
+
+        if (!hasFiniteSort) {
+          latestMmDd = stRows[stRows.length - 1].dateMmDd;
+        }
+
+        const latestRows = stRows.filter(r =>
+          hasFiniteSort ? r.dateSort === maxSort : r.dateMmDd === latestMmDd
+        );
+        if (!latestRows.length) return;
+
+        // Aggregate by driver
+        const driverAggMap = new Map();
+        latestRows.forEach(r => {
+          if (!driverAggMap.has(r.driver)) {
+            driverAggMap.set(r.driver, {
+              driver: r.driver,
+              shouldReturn: 0,
+              returned: 0,
+              noReturn: 0,
+              returnPct: 0
+            });
+          }
+          const agg = driverAggMap.get(r.driver);
+          agg.shouldReturn += r.shouldReturn;
+          agg.returned += r.returned;
+          agg.noReturn += r.noReturn;
+        });
+
+        let totalShouldReturn = 0;
+        let totalReturned = 0;
+        let totalNoReturn = 0;
+
+        const drivers = Array.from(driverAggMap.values()).map(d => {
+          totalShouldReturn += d.shouldReturn;
+          totalReturned += d.returned;
+          totalNoReturn += d.noReturn;
+          return {
+            ...d,
+            returnPct: d.shouldReturn > 0 ? (d.returned / d.shouldReturn) * 100 : 0
+          };
+        });
+
+        // Sort by Return% descending, then driver name ascending
+        drivers.sort((a, b) => {
+          if (b.returnPct !== a.returnPct) return b.returnPct - a.returnPct;
+          return a.driver.localeCompare(b.driver, undefined, { numeric: true, sensitivity: "base" });
+        });
+
+        const totalReturnPct = totalShouldReturn > 0 ? (totalReturned / totalShouldReturn) * 100 : 0;
+
+        result.set(station, {
+          station,
+          dateMmDd: latestMmDd,
+          drivers,
+          totals: {
+            shouldReturn: totalShouldReturn,
+            returned: totalReturned,
+            noReturn: totalNoReturn,
+            returnPct: totalReturnPct
+          }
+        });
+      });
+
+      return result;
+    }
+
+    // ==========================================
     // DNR Summarize Report & PNG Export Logic
     // ==========================================
     function renderDnrReports(records) {
       const filteredRecords = (records || []).filter(isFoundNoAndDriverBlame);
+      const hasAnyReturn = currentReturnByStation && currentReturnByStation.size > 0;
 
-      exportDnrPngButtons.forEach(btn => { if (btn) btn.disabled = filteredRecords.length === 0; });
+      exportDnrPngButtons.forEach(btn => {
+        if (btn) btn.disabled = filteredRecords.length === 0 && !hasAnyReturn;
+      });
 
       if (!dnrReports) return;
-      if (!filteredRecords.length) {
+      if (!filteredRecords.length && !hasAnyReturn) {
         dnrReports.className = "empty";
         dnrReports.textContent = "No DNR report data found in the Excel file.";
         return;
       }
 
-      // Group records by station
+      // Group DNR records by station
       const sorted = [...filteredRecords].sort(sortByStationAndDriver);
       const stationMap = new Map();
       sorted.forEach(rec => {
@@ -3096,9 +3259,20 @@
         stationMap.get(st).push(rec);
       });
 
+      // Merge DNR stations and Return-only stations
+      const allStationSet = new Set(stationMap.keys());
+      if (hasAnyReturn) {
+        currentReturnByStation.forEach((_, st) => allStationSet.add(st));
+      }
+      const allStations = Array.from(allStationSet).sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
+      );
+
       const blocksHtml = [];
-      stationMap.forEach((stRecords, station) => {
-        blocksHtml.push(buildStationDnrReportHtml(station, stRecords));
+      allStations.forEach(station => {
+        const stRecords = stationMap.get(station) || [];
+        const returnData = hasAnyReturn ? (currentReturnByStation.get(station) || null) : null;
+        blocksHtml.push(buildStationDnrReportHtml(station, stRecords, returnData));
       });
 
       dnrReports.className = "dnr-reports-wrapper";
@@ -3196,14 +3370,61 @@
       return parts.join(",");
     }
 
-    function buildStationDnrReportHtml(station, stRecords) {
+    function buildStationDnrReportHtml(station, stRecords, returnData = null) {
+      const safeStRecords = Array.isArray(stRecords) ? stRecords : [];
+      const hasDnr = safeStRecords.length > 0;
+      const hasReturn = Boolean(returnData && Array.isArray(returnData.drivers) && returnData.drivers.length > 0);
+
+      // 0. Return Section (rendered above DNR Summarize if present)
+      let returnSectionHtml = "";
+      if (hasReturn) {
+        const returnRowsHtml = returnData.drivers.map(d => `
+          <tr>
+            <td class="driver-col">${escapeHtml(d.driver)}</td>
+            <td class="num-col">${escapeHtml(String(d.shouldReturn))}</td>
+            <td class="num-col">${escapeHtml(String(d.returned))}</td>
+            <td class="num-col">${escapeHtml(String(d.noReturn))}</td>
+            <td class="num-col">${escapeHtml(d.returnPct.toFixed(2))}%</td>
+          </tr>
+        `).join("");
+
+        const t = returnData.totals;
+        returnSectionHtml = `
+          <div class="dnr-section-title return-title">
+            <span>Return%-${escapeHtml(returnData.dateMmDd)}</span>
+            <span style="font-size: 12px; font-weight: 700;">Drivers: ${returnData.drivers.length}</span>
+          </div>
+          <table class="dnr-summary-table" style="margin-bottom: 12px;">
+            <thead>
+              <tr>
+                <th>driver</th>
+                <th class="num-col">ShouldReturn</th>
+                <th class="num-col">Returned</th>
+                <th class="num-col">NoReturn</th>
+                <th class="num-col">Return%</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${returnRowsHtml}
+              <tr class="dnr-total-row">
+                <td class="driver-col">Total</td>
+                <td class="num-col">${escapeHtml(String(t.shouldReturn))}</td>
+                <td class="num-col">${escapeHtml(String(t.returned))}</td>
+                <td class="num-col">${escapeHtml(String(t.noReturn))}</td>
+                <td class="num-col">${escapeHtml(t.returnPct.toFixed(2))}%</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      }
+
       // 1. Min & Max Complaint Date (mm/dd)
       let minSort = Infinity;
       let maxSort = -Infinity;
       let minMmDd = "-";
       let maxMmDd = "-";
 
-      stRecords.forEach(r => {
+      safeStRecords.forEach(r => {
         if (r.complaintDateMmDd) {
           if (Number.isFinite(r.complaintDateSort)) {
             if (r.complaintDateSort < minSort) {
@@ -3223,7 +3444,7 @@
 
       // 2. Group by Driver for Summarize Table
       const driverMap = new Map();
-      stRecords.forEach(r => {
+      safeStRecords.forEach(r => {
         const drv = r.driver || "Unknown";
         if (!driverMap.has(drv)) {
           driverMap.set(drv, {
@@ -3283,7 +3504,7 @@
       }).join("");
 
       // 3. Common Bad POD records (has POD image or POD To-Do non-empty)
-      const badPodRecords = stRecords.filter(r => {
+      const badPodRecords = safeStRecords.filter(r => {
         const hasImgs = r.podImages && r.podImages.length > 0;
         const todo = (r.podToDo || "").trim();
         const hasTodo = Boolean(todo && todo !== "-");
@@ -3366,25 +3587,13 @@
       }
 
       const expDateDisplay = todayMmDd();
-      const safeFilePreview = `${todayMmDdSafeFile()}_${sanitizeFilename(station)}_DNR.png`;
+      const fileSuffix = hasReturn ? "_DNR_Return.png" : "_DNR.png";
+      const safeFilePreview = `${todayMmDdSafeFile()}_${sanitizeFilename(station)}${fileSuffix}`;
+      const headerSubtitle = hasDnr
+        ? `1. Summarize from ${escapeHtml(minMmDd)} to ${escapeHtml(maxMmDd)}`
+        : `Return%-${escapeHtml(returnData.dateMmDd)}`;
 
-      return `
-        <div class="dnr-station-block" data-station="${escapeHtml(station)}">
-          <div class="dnr-station-toolbar">
-            <span class="dnr-station-toolbar-title">Station: ${escapeHtml(station)} (${ escapeHtml(expDateDisplay) }_${ escapeHtml(station) }_DNR.png)</span>
-            <button type="button" class="btn-single-dnr-png" data-station="${escapeHtml(station)}">Download ${escapeHtml(safeFilePreview)}</button>
-          </div>
-          <div class="dnr-report-card" data-station="${escapeHtml(station)}">
-            <div class="dnr-report-header">
-              <div>
-                <h2 class="dnr-report-title">${escapeHtml(station)} — DNR Report</h2>
-                <div class="dnr-report-subtitle">1. Summarize from ${escapeHtml(minMmDd)} to ${escapeHtml(maxMmDd)}</div>
-              </div>
-              <div class="dnr-report-meta">
-                <div>Export Date: ${escapeHtml(expDateDisplay)}</div>
-              </div>
-            </div>
-
+      const dnrSummarizeSectionHtml = hasDnr ? `
             <div class="dnr-section-title">
               <span>1. Summarize from ${escapeHtml(minMmDd)} to ${escapeHtml(maxMmDd)}</span>
               <span style="font-size: 12px; font-weight: 700;">Drivers: ${driverRows.length}</span>
@@ -3406,6 +3615,29 @@
             </table>
 
             ${badPodSectionHtml}
+      ` : `
+            <div class="dnr-no-pod-placeholder" style="border: 1px dashed #cbd5e1; border-radius: 6px;">No DNR report data for this station.</div>
+      `;
+
+      return `
+        <div class="dnr-station-block" data-station="${escapeHtml(station)}">
+          <div class="dnr-station-toolbar">
+            <span class="dnr-station-toolbar-title">Station: ${escapeHtml(station)} (${ escapeHtml(expDateDisplay) }_${ escapeHtml(station) }${ escapeHtml(fileSuffix) })</span>
+            <button type="button" class="btn-single-dnr-png" data-station="${escapeHtml(station)}">Download ${escapeHtml(safeFilePreview)}</button>
+          </div>
+          <div class="dnr-report-card" data-station="${escapeHtml(station)}" data-has-return="${hasReturn ? "1" : "0"}">
+            <div class="dnr-report-header">
+              <div>
+                <h2 class="dnr-report-title">${escapeHtml(station)} — DNR Report</h2>
+                <div class="dnr-report-subtitle">${headerSubtitle}</div>
+              </div>
+              <div class="dnr-report-meta">
+                <div>Export Date: ${escapeHtml(expDateDisplay)}</div>
+              </div>
+            </div>
+
+            ${returnSectionHtml}
+            ${dnrSummarizeSectionHtml}
           </div>
         </div>
       `;
@@ -3479,7 +3711,8 @@
           btn.textContent = "Generating PNG...";
         }
         const blob = await renderCardToPngBlob(cardEl);
-        const fileName = `${todayMmDdSafeFile()}_${sanitizeFilename(station)}_DNR.png`;
+        const hasReturn = cardEl && cardEl.dataset && cardEl.dataset.hasReturn === "1";
+        const fileName = `${todayMmDdSafeFile()}_${sanitizeFilename(station)}${hasReturn ? "_DNR_Return.png" : "_DNR.png"}`;
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
@@ -3549,7 +3782,8 @@
           await new Promise(r => requestAnimationFrame(r));
 
           const pngBlob = await renderCardToPngBlob(card, sharedTempHolder);
-          const pngFileName = `${datePrefix}_${safeStation}_DNR.png`;
+          const hasReturn = card && card.dataset && card.dataset.hasReturn === "1";
+          const pngFileName = `${datePrefix}_${safeStation}${hasReturn ? "_DNR_Return.png" : "_DNR.png"}`;
           zip.file(pngFileName, pngBlob);
         }
 
@@ -3613,6 +3847,7 @@
     const saveSloganPdfBtnTop = document.getElementById("saveSloganPdfBtnTop");
 
     let currentAllRecords = [];
+    let currentReturnByStation = new Map();
     let currentActiveTab = "csPaper";
     let dnrNeedsRender = false;
     let sloganNeedsRender = false;
@@ -3642,7 +3877,7 @@
       pendingSloganFlush = null;
 
       exportDnrPngButtons.forEach(btn => {
-        if (btn) btn.disabled = currentAllRecords.length === 0;
+        if (btn) btn.disabled = currentAllRecords.length === 0 && currentReturnByStation.size === 0;
       });
 
       const sloganGroups = getSloganGroups(currentAllRecords);
