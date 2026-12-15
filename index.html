@@ -133,6 +133,59 @@
             font-weight: 500;
         }
 
+        .upload-tag-group {
+            border: 1px solid #ebdcdc;
+            border-radius: 6px;
+            background-color: #fffafa;
+            flex-shrink: 0;
+        }
+
+        .upload-tag-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #b82525;
+            background-color: #fff0f0;
+            border-radius: 5px;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .upload-tag-group.open .upload-tag-header {
+            border-radius: 5px 5px 0 0;
+        }
+
+        .upload-tag-header:hover {
+            background-color: #f7e1e1;
+        }
+
+        .upload-tag-arrow {
+            font-size: 11px;
+            transition: transform 0.2s;
+        }
+
+        .upload-tag-group.open .upload-tag-arrow {
+            transform: rotate(90deg);
+        }
+
+        .upload-tag-body {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            padding: 12px;
+            background-color: #ffffff;
+            border-top: 1px solid #f2e3e3;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .upload-tag-group.open .upload-tag-body {
+            display: flex;
+        }
+
         /* Inactive placeholder elements for sidebar */
         .upload-group.placeholder {
             opacity: 0.6;
@@ -444,70 +497,35 @@
             </div>
 
 
-            <!-- Signed Shipping record upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">Signed Shipping record</div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-signedshipping').click()">Choose file</button>
-                    <span class="file-name" id="name-signedshipping">No file chosen</span>
+            <!-- MetricData Collapsible Tag -->
+            <div class="upload-tag-group" id="tag-metricdata">
+                <div class="upload-tag-header" onclick="toggleSidebarTag('tag-metricdata')">
+                    <span>MetricData</span>
+                    <span class="upload-tag-arrow">&#9654;</span>
                 </div>
-                <input type="file" id="file-signedshipping" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleSignedShippingFile(this)">
-                <div class="upload-status success" id="status-signedshipping"></div>
-            </div>
+                <div class="upload-tag-body">
+                    <!-- SignedByAscan% import -->
+                    <div class="upload-group">
+                        <div class="upload-label" style="color: #b82525;">SignedByAscan% import</div>
+                        <div class="file-input-wrapper" style="border-color: #ebdcdc;">
+                            <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-metric-signedbyascan').click()">Choose file</button>
+                            <span class="file-name" id="name-metric-signedbyascan">No file chosen</span>
+                        </div>
+                        <input type="file" id="file-metric-signedbyascan" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleMetricSignedByAscanFile(this)">
+                        <div class="upload-status success" id="status-metric-signedbyascan"></div>
+                    </div>
 
-            <!-- Delivery times upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">Delivery times</div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-deliverytimes').click()">Choose file</button>
-                    <span class="file-name" id="name-deliverytimes">No file chosen</span>
+                    <!-- DNR% import -->
+                    <div class="upload-group">
+                        <div class="upload-label" style="color: #b82525;">DNR% import</div>
+                        <div class="file-input-wrapper" style="border-color: #ebdcdc;">
+                            <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-metric-dnr').click()">Choose file</button>
+                            <span class="file-name" id="name-metric-dnr">No file chosen</span>
+                        </div>
+                        <input type="file" id="file-metric-dnr" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleMetricDnrFile(this)">
+                        <div class="upload-status success" id="status-metric-dnr"></div>
+                    </div>
                 </div>
-                <input type="file" id="file-deliverytimes" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleDeliveryTimesFile(this)">
-                <div class="upload-status success" id="status-deliverytimes"></div>
-            </div>
-
-            <!-- STR HUB Warehousing upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">STR HUB Warehousing</div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-strhubwarehousing').click()">Choose file</button>
-                    <span class="file-name" id="name-strhubwarehousing">No file chosen</span>
-                </div>
-                <input type="file" id="file-strhubwarehousing" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleStrHubWarehousingFile(this)">
-                <div class="upload-status success" id="status-strhubwarehousing"></div>
-            </div>
-
-            <!-- Driver signed upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">Driver signed</div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-driversigned').click()">Choose file</button>
-                    <span class="file-name" id="name-driversigned">No file chosen</span>
-                </div>
-                <input type="file" id="file-driversigned" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleDriverSignedFile(this)">
-                <div class="upload-status success" id="status-driversigned"></div>
-            </div>
-
-            <!-- Arrive import upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">arrive import <span style="font-size: 11px; color: #8f6b6b; font-weight: normal;">(DC / HUB)</span></div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-arriveimport').click()">Choose file</button>
-                    <span class="file-name" id="name-arriveimport">No file chosen</span>
-                </div>
-                <input type="file" id="file-arriveimport" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleArriveImportFile(this)">
-                <div class="upload-status success" id="status-arriveimport"></div>
-            </div>
-
-            <!-- Delivery import upload group -->
-            <div class="upload-group">
-                <div class="upload-label" style="color: #b82525;">delivery import <span style="font-size: 11px; color: #8f6b6b; font-weight: normal;">(HUB Delivery)</span></div>
-                <div class="file-input-wrapper" style="border-color: #ebdcdc;">
-                    <button class="file-input-btn" style="background-color: #fff0f0;" onclick="document.getElementById('file-deliveryimport').click()">Choose file</button>
-                    <span class="file-name" id="name-deliveryimport">No file chosen</span>
-                </div>
-                <input type="file" id="file-deliveryimport" style="display:none;" accept=".xlsx, .xls, .csv" onchange="handleDeliveryImportFile(this)">
-                <div class="upload-status success" id="status-deliveryimport"></div>
             </div>
         </aside>
 
@@ -520,10 +538,7 @@
                     <div class="tab active" id="tab-cs" onclick="switchTab('cs')">CS</div>
                     <div class="tab" id="tab-scanrecords" onclick="switchTab('scanrecords')">latest Scan record</div>
                     <div class="tab" id="tab-shipping" onclick="switchTab('shipping')">Shipping-Signed</div>
-                    <div class="tab" id="tab-signedshipping" onclick="switchTab('signedshipping')">Sign-Ascan avg timline</div>
-                    <div class="tab" id="tab-driversigned" onclick="switchTab('driversigned')">Driver signed</div>
-                    <div class="tab" id="tab-receive" onclick="switchTab('receive')">Receive</div>
-                    <div class="tab" id="tab-addproblem" onclick="switchTab('addproblem')">add problem</div>
+                    <div class="tab" id="tab-metricdata" onclick="switchTab('metricdata')">MetricData</div>
                 </div>
             </div>
 
@@ -832,181 +847,33 @@
                 </div>
             </div>
 
-            <!-- 5. Sign-Ascan avg timline Panel -->
-            <div class="tab-panel" id="panel-signedshipping">
-                <button class="btn-primary" id="btn-export-signedshipping" onclick="exportSignedShipping()" disabled>export Sign-Ascan avg timline</button>
-                <div class="rules-card">
-                    <h3>Sign-Ascan avg timline Data Cleaning Logic</h3>
-                    <ol>
-                        <li>Filters rows where <code>Sign for identification</code> is exactly <code>"Normally Delivered"</code>.</li>
-                        <li>Groups records by <code>Station</code> (Latest scanning point) and <code>SignedDate</code> (Latest scan time in <code>MM/DD</code> format).</li>
-                        <li><strong>Timeline</strong>: Computes the average time in hours:
-                            \[\text{Timeline} = \frac{\sum(\text{Latest scan time} - \text{Entry time})}{\text{count of Waybills}}\]
-                            Rounded to 2 decimal places (standard rounding half-up).
-                        </li>
-                        <li>Exports as <code>Sign-Ascan avg timline.xlsx</code>.</li>
-                    </ol>
-                </div>
-            </div>
-
-            <!-- 8. Driver signed Panel -->
-            <div class="tab-panel" id="panel-driversigned">
-                <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 16px; align-items: center; background-color: #ffffff; border: 1px solid #f2e3e3; border-radius: 6px; padding: 12px 20px; width: fit-content;">
-                        <label for="input-tt-record-per-driver" style="font-size: 14px; font-weight: 600; color: #331818;">TT Signed per driver:</label>
-                        <input type="number" id="input-tt-record-per-driver" value="2" min="0" oninput="lastFilteredDriverSignedRecords = []" style="width: 80px; padding: 6px 10px; border: 1px solid #ebdcdc; border-radius: 4px; font-size: 14px; color: #2b1111; outline: none;">
-                    </div>
-                    <div style="display: flex; gap: 16px; align-items: center; background-color: #ffffff; border: 1px solid #f2e3e3; border-radius: 6px; padding: 12px 20px; width: fit-content;">
-                        <label for="input-others-record-per-driver" style="font-size: 14px; font-weight: 600; color: #331818;">Others Signed per driver:</label>
-                        <input type="number" id="input-others-record-per-driver" value="3" min="0" oninput="lastFilteredDriverSignedRecords = []" style="width: 80px; padding: 6px 10px; border: 1px solid #ebdcdc; border-radius: 4px; font-size: 14px; color: #2b1111; outline: none;">
-                    </div>
-                    <div style="display: flex; gap: 16px; align-items: center; background-color: #ffffff; border: 1px solid #f2e3e3; border-radius: 6px; padding: 12px 20px; width: fit-content;">
-                        <label for="input-total-spot-check" style="font-size: 14px; font-weight: 600; color: #331818;">total spotCheck:</label>
-                        <input type="number" id="input-total-spot-check" placeholder="All" min="1" oninput="lastFilteredDriverSignedRecords = []" style="width: 80px; padding: 6px 10px; border: 1px solid #ebdcdc; border-radius: 4px; font-size: 14px; color: #2b1111; outline: none;">
-                    </div>
-                    <div style="display: flex; gap: 16px; align-items: center; background-color: #ffffff; border: 1px solid #f2e3e3; border-radius: 6px; padding: 12px 20px; width: fit-content;">
-                        <label for="input-signed-gap-time" style="font-size: 14px; font-weight: 600; color: #331818;">signed gap time:</label>
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <input type="number" id="input-signed-gap-time" value="1" min="0" step="any" style="width: 80px; padding: 6px 10px; border: 1px solid #ebdcdc; border-radius: 4px; font-size: 14px; color: #2b1111; outline: none;">
-                            <span style="font-size: 14px; color: #5e4c4c; font-weight: 600;">min</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Special Driver Input Area -->
-                <div style="background-color: #ffffff; border: 1px solid #f2e3e3; border-radius: 6px; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                        <label for="input-special-drivers" style="font-size: 14px; font-weight: 600; color: #331818;">
-                            special driver: <span style="font-size: 12px; font-weight: normal; color: #8f6b6b;">(优先抽检名单，支持多行文本粘贴、换行/逗号/空格分隔)</span>
-                        </label>
-                        <button onclick="document.getElementById('input-special-drivers').value = ''; lastFilteredDriverSignedRecords = [];" style="background: none; border: none; color: #b82525; font-size: 12px; cursor: pointer; text-decoration: underline;">
-                            清空名单
-                        </button>
-                    </div>
-                    <textarea id="input-special-drivers" rows="3" oninput="lastFilteredDriverSignedRecords = []" style="width: 100%; padding: 8px 12px; border: 1px solid #ebdcdc; border-radius: 4px; font-size: 13px; color: #2b1111; font-family: monospace; resize: vertical;" placeholder="DE08031034&#10;DE08002034&#10;DE08011058"></textarea>
-                    <span style="font-size: 12px; color: #8f6b6b;">若 special driver 不为空：优先按配额抽取名单内司机（置顶排列）；若设置了 total spotCheck 且未抽满，继续由其他普通司机随机补充抽齐；若未设置 total spotCheck 则仅抽取名单内司机。</span>
-                </div>
-
+            <!-- MetricData Panel -->
+            <div class="tab-panel" id="panel-metricdata">
                 <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                    <button class="btn-primary" id="btn-export-driver-id-signed" onclick="exportDriverIDSigned()" disabled>export driver ID signed</button>
-                    <button class="btn-primary" id="btn-export-driver-signed" onclick="exportDriverSigned()" style="background-color: #ffffff; color: #b82525; border-color: #b82525;" disabled>export driver signed</button>
-                    <button class="btn-primary" id="btn-export-abnormal-signed" onclick="exportAbnormalSigned()" style="background-color: #b82525; color: #ffffff;" disabled>export abnormal signed</button>
+                    <button class="btn-primary" id="btn-export-metric-signedbyascan" onclick="exportMetricSignedByAscan()" disabled>export SignedByAscan%</button>
+                    <button class="btn-primary" id="btn-export-metric-dnr" onclick="exportMetricDnr()" style="background-color: #ffffff; color: #b82525; border-color: #b82525;" disabled>DNR% export</button>
                 </div>
+
                 <div class="rules-card">
-                    <h3>Driver signed Data Cleaning Logic</h3>
+                    <h3>MetricData Cleaning Logic</h3>
                     <ol>
-                        <li>Requires uploading the <strong>Driver signed</strong> file.</li>
-                        <li><strong>Filter valid Signing time</strong>: 首先过滤掉所有 <strong>Signing time 为空</strong> 的数据（剔除未签收或时间缺失的无效行后，再进行后续的随机抽样与异常分析）。</li>
-                        <li>Filters rows from Driver signed where <strong>Delivery outlet</strong> represents Station.</li>
-                        <li>Column F (index 5) is treated as the <strong>courier ID / driver ID</strong>.</li>
-                        <li><strong>Client Identification</strong>: Identifies client by waybill prefix (<code>JTDE000000</code> / <code>JTDE200000</code> / <code>JTDE2800</code> &rarr; <code>TT</code>, <code>JTDE00000</code> &rarr; <code>FF</code>, <code>JTDE1000</code> / <code>JTDE30000</code> / <code>JTDE40000</code> &rarr; <code>Temu</code>, <code>JTDE80000</code> &rarr; <code>Shein</code>, <code>JTDE90000</code> &rarr; <code>SF</code>, others &rarr; <code>Others</code>).</li>
-                        <li><strong>优先抽检与总单量控制 (Special Driver & Total SpotCheck)</strong>:
+                        <li><strong>SignedByAscan% import</strong>：仅读取上传工作簿中的 <code>"妥投率-网点维度-组件"</code> 与 <code>"妥投率-州维度-州"</code> 两个 Sheet，跳过其余 Sheet。</li>
+                        <li><strong>网点维度（妥投率-网点维度-组件）</strong>：
                             <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                <li>若填入了 <strong>special driver</strong>：系统优先筛选 F 列 Courier ID 匹配该名单的司机，并按配置的配额（<code>TT Signed per driver</code> 与 <code>Others Signed per driver</code>）在对应包裹池中通过 Fisher-Yates 随机抽取。</li>
-                                <li>若设置了 <strong>total spotCheck</strong>（总抽取单量上限）：若优先抽完 special driver 后累计单量仍未达上限，则自动从其余非特殊司机中随机抽取补充，直至达到 <code>total spotCheck</code> 为止。</li>
-                                <li>若未设置 <code>total spotCheck</code> 且填入了 <code>special driver</code>：仅抽取名单内的特殊司机（白名单模式）。</li>
-                                <li>特殊司机的抽检记录在导出表格中优先置顶排列。</li>
+                                <li>原表 <code>揽件日期</code> 为按天合并的单元格，解析时自动向下填充（Forward-Fill）继承同日首行日期。</li>
+                                <li>自动过滤 <code>total</code> / <code>合计</code> / <code>汇总</code> 或 <code>派件网点名称</code> 为空的汇总及无效行。</li>
+                                <li>字段映射：<code>AscanDate</code> = <code>揽件日期</code>，<code>station</code> = <code>派件网点名称</code>，<code>volume</code> = <code>派件量</code>，<code>24hSigned%</code> = <code>24h签收率</code>，<code>48hSigned%</code> = <code>48h签收率</code>，<code>72hSigned%</code> = <code>72h签收率</code>。</li>
                             </ul>
                         </li>
-                        <li><strong>export driver ID signed</strong>: 导出抽样运单的 <code>waybillnumber</code>, <code>driverID</code>, <code>station</code>。</li>
-                        <li><strong>export driver signed</strong>: 需同时上传 <strong>Driver signed</strong> 与 <strong>Scan records</strong>。将抽样运单与最新扫描记录关联，导出 <code>station</code>, <code>signedDate</code>, <code>Client</code>, <code>waybill</code>, <code>driver name</code>。</li>
-                        <li><strong>export abnormal signed</strong>: 密集签收异常检测（不受 special driver 影响）。按 <strong>courier ID (Column F)</strong> 分组并按 <strong>Signing time</strong> 升序排列，计算相邻签收间隔 <code>signed gap time</code>（分钟），保留 &le; 阈值的记录。</li>
+                        <li><strong>州维度汇总（妥投率-州维度-州）</strong>：
+                            <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
+                                <li>自动过滤 <code>total</code> / <code>合计</code> / <code>汇总</code> 汇总行。</li>
+                                <li>每天生成一行 <code>station = "STR"</code> 的记录，其余字段映射关系与网点维度一致。</li>
+                            </ul>
+                        </li>
+                        <li><strong>排序与导出</strong>：按 <code>AscanDate</code> 从小到大升序排列，同日内 <code>STR</code> 行置于该日网点行之后；签收率格式化为保留两位小数的百分比（如 <code>61.14%</code>），导出为 <code>SignedByAscan%.xlsx</code>（Sheet: <code>SignedByAscan%</code>）。</li>
+                        <li><strong>DNR% import / DNR% export</strong>：仅读取 <code>"区域-区域"</code> 与 <code>"网点-网点"</code> 两个 Sheet；网点维度取自 <code>网点-网点</code>，每日额外从 <code>区域-区域</code> 生成一行 <code>station = "STR"</code> 的记录；按 <code>Compliant Date</code> 升序排列（同日 <code>STR</code> 置后），导出表头为 <code>Compliant Date</code>, <code>station</code>, <code>DNR</code>, <code>Signed</code>, <code>DNR%</code> 的 <code>DNR%.xlsx</code>（Sheet: <code>DNR%</code>）。</li>
                     </ol>
-                </div>
-            </div>
-
-            <!-- 7. Receive Panel -->
-            <div class="tab-panel" id="panel-receive">
-                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                    <button class="btn-primary" id="btn-export-delivery" onclick="exportDeliveryWorkbook()" style="background-color: #b82525; color: #ffffff; opacity: 0.65; cursor: pointer;">export delivery</button>
-                </div>
-
-                <div id="receive-status-box" style="background-color: #ffffff; border: 1px dashed #ebdcdc; border-radius: 6px; padding: 18px 24px; color: #8f6b6b; font-size: 14px; margin-top: 14px;">
-                    Upload <strong>delivery import</strong> (HUB Delivery) and optionally <strong>arrive import</strong> (DC / HUB Receive) to enable export delivery.
-                </div>
-
-                <!-- Rules summary for reference -->
-                <div class="rules-card">
-                    <h3>Receive & Delivery Data Logic</h3>
-                    <ol>
-                        <li><strong>arrive import (DC / HUB Receive)</strong>:
-                            <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                <li>文件读取后自动<strong>删除第 1 行</strong>。</li>
-                                <li><strong>B 列</strong>中包含 <code>BAW</code> 的行识别为有效网点 (Station)。</li>
-                                <li><strong>D 列</strong>作为各网点的到件量 (receive number)。</li>
-                            </ul>
-                        </li>
-                        <li><strong>export delivery</strong>: 结合 <strong>delivery import</strong> (HUB Delivery) 与 <strong>arrive import</strong> 导出 <code>delivery.xlsx</code>，包含 3 个 Sheet：
-                            <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                <li><strong>dispatch_hub_courier</strong>: 各网点、各日期派件员派件明细（station, date, courier, Dispatched, Dispatch Signed, IN WH, Problems, DispatchNoSigned, Dispatch Signed%）。其中 <code>Dispatch Signed%</code> 为派送签收率（<code>Dispatch Signed / Dispatched</code> 百分比）。</li>
-                                <li><strong>dispatch_Hub_day%</strong>: 网点日维度汇总。列顺序：<code>station</code>, <code>date</code>, <code>received</code>, <code>Dispatched</code>, <code>courier number</code>, <code>Dispatch Signed</code>, <code>Dispatched signed%</code>, <code>Dispatched SPR</code>, <code>Daily Signed%</code>, <code>No Dispatch</code>。包含日清签收率（<code>IF(DispatchSigned/received>=DispatchSigned%,DispatchSigned%,DispatchSigned/received)</code>）与未派件量（<code>received-dispatched</code>）。</li>
-                                <li><strong>dispatch_DC_day%</strong>: DC 日维度汇总。B 列包含 BAW 的全属于该 DC，其 received 数量为当日 D 列数值对应总和（date, received, Dispatched, courier number, Dispatch Signed, Dispatched signed%, Dispatched SPR）。</li>
-                            </ul>
-                        </li>
-                    </ol>
-                </div>
-            </div>
-
-            <!-- 9. Add Problem Panel -->
-            <div class="tab-panel" id="panel-addproblem">
-                <div style="display: flex; flex-direction: column; gap: 14px;">
-                    <!-- Client Selection Option -->
-                    <div class="options-group" style="align-items: center; gap: 12px; flex-wrap: wrap;">
-                        <span class="options-label" style="font-weight: 600; color: #2b1111;">client:</span>
-                        <select id="select-addproblem-client" style="padding: 6px 12px; border: 1px solid #ebdcdc; border-radius: 6px; font-size: 13px; color: #2b1111; background-color: #ffffff; cursor: pointer; outline: none;">
-                            <option value="">All (全部客户)</option>
-                            <option value="Temu">Temu</option>
-                            <option value="FF">FF</option>
-                            <option value="SF">SF</option>
-                            <option value="TT">TT</option>
-                            <option value="Shein">Shein</option>
-
-                            <option value="Others">Others</option>
-                        </select>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                        <button class="btn-primary" id="btn-export-to-get-problem" onclick="exportToGetProblem()" disabled>export to get problem</button>
-                        <button class="btn-primary" id="btn-export-to-add-problem" onclick="exportToAddProblem()" style="background-color: #ffffff; color: #b82525; border-color: #b82525;" disabled>export to add problem</button>
-                    </div>
-
-                    <!-- Rules Card -->
-                    <div class="rules-card">
-                        <h3>Add Problem Data Cleaning Logic</h3>
-                        <ol>
-                            <li><strong>File Requirements</strong>:
-                                <ul>
-                                    <li><code>export to get problem</code>: Requires <strong>STR HUB Warehousing</strong> file.</li>
-                                    <li><code>export to add problem</code>: Requires <strong>STR HUB Warehousing</strong>, <strong>Scan records</strong>, and <strong>Delivery times</strong> files.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Client Filter</strong>:
-                                <ul>
-                                    <li><code>client</code> 取值来源于全局参数（根据运单号前缀匹配规则识别），不从表里取值。上传的 STR HUB Warehousing 表里的 <code>waybill</code> 先用 client 全局规则处理后，再参与 client 筛选。</li>
-                                    <li>可选客户：<code>Temu</code>, <code>FF</code>, <code>SF</code>, <code>TT</code>, <code>Shein</code>, <code>Others</code>。</li>
-                                    <li>若选择了某个 client，只导出该客户；若未选（默认 <code>All</code>），则包含全部客户。</li>
-                                </ul>
-                            </li>
-                            <li><strong>export to get problem</strong>:
-                                <ul>
-                                    <li>筛选条件：<strong>符合筛选的客户 + Scanning DSP = "Stuttgart HUB"</strong>。</li>
-                                    <li><code>warehouse Time</code> = STR HUB Warehousing 表里的 <strong>Scanning Time</strong>。</li>
-                                    <li><code>warehouse station</code> = STR HUB Warehousing 表里的 <strong>Scanning DSP</strong>。</li>
-                                    <li>导出为 <code>GetProblem.xlsx</code>（Sheet: <code>GetProblem</code>），表头：<code>waybill</code>, <code>client</code>, <code>warehouse Time</code>, <code>warehouse station</code>。</li>
-                                </ul>
-                            </li>
-                            <li><strong>export to add problem</strong>:
-                                <ul>
-                                    <li>基于经过 client 筛选的 STR HUB Warehousing 数据，关联 <strong>Scan records</strong>。</li>
-                                    <li>按每个包裹的最新扫描记录（<code>latest scan</code>）处理，<strong>只保留 latest scan station = "Stuttgart HUB"</strong> 的包裹。</li>
-                                    <li>再以 <code>waybill</code> 为主键比对关联 <strong>Delivery times</strong> 文件，提取 <code>Delivery count</code> 与 <code>Latest issue type</code>。</li>
-                                    <li><strong>add 判定与筛选规则</strong>：<code>Latest issue type</code> 无值或者包含 <code>"delivery failed"</code>（忽略大小写）则判定 <code>add = "yes"</code>，否则为 <code>"no"</code>。<strong>仅导出 add = "yes" 的包裹</strong>。</li>
-                                    <li>导出为 <code>AddProblem.xlsx</code>（Sheet: <code>AddProblem</code>），表头：<code>waybill</code>, <code>client</code>, <code>latest scan date</code>, <code>latest scan type</code>, <code>latest scan station</code>, <code>warehouse Time</code>, <code>Delivery count</code>, <code>Latest issue type</code>, <code>add</code>。</li>
-                                </ul>
-                            </li>
-                        </ol>
-                    </div>
                 </div>
             </div>
         </main>
@@ -1034,16 +901,11 @@
         let finalShippingOtherPendingData = [];
         let finalShippingAllUnfinishedBawData = [];
         let finalShippingPudoData = [];
-        let finalSignedShippingData = [];
         let rawPendingRows = [];
         let finalPendingRecords = [];
-        let rawDriverSignedRows = [];
-        let lastFilteredDriverSignedRecords = [];
         let rawNoUpdateRecordRows = [];
-        let rawDeliveryTimesRows = [];
-        let rawArriveImportRows = [];
-        let rawDeliveryImportRows = [];
-        let rawStrHubWarehousingRows = [];
+        let metricSignedByAscanData = [];
+        let metricDnrData = [];
 
         // Global Client Configuration & Rules
         const CLIENT_CONFIG = {
@@ -1454,7 +1316,7 @@
         // Tab Navigation switching
         function switchTab(targetTab) {
             // Only allow switching to active tab or enabled placeholders
-            if (targetTab !== 'cs' && targetTab !== 'scanrecords' && targetTab !== 'shipping' && targetTab !== 'signedshipping' && targetTab !== 'pending' && targetTab !== 'driversigned' && targetTab !== 'receive' && targetTab !== 'addproblem') {
+            if (targetTab !== 'cs' && targetTab !== 'scanrecords' && targetTab !== 'shipping' && targetTab !== 'metricdata') {
                 return;
             }
 
@@ -4177,9 +4039,7 @@
             switchTab('scanrecords');
             if (typeof checkHistoricalPendingLastBtn === 'function') checkHistoricalPendingLastBtn();
             if (typeof checkCSBtn === 'function') checkCSBtn();
-            if (typeof checkDriverSignedBtn === 'function') checkDriverSignedBtn();
             if (typeof checkNoUpdateRecordBtns === 'function') checkNoUpdateRecordBtns();
-            if (typeof checkAddProblemBtns === 'function') checkAddProblemBtns();
         }
 
         function exportScanRecords() {
@@ -4260,9 +4120,7 @@
 
             if (typeof checkHistoricalPendingLastBtn === 'function') checkHistoricalPendingLastBtn();
             if (typeof checkCSBtn === 'function') checkCSBtn();
-            if (typeof checkDriverSignedBtn === 'function') checkDriverSignedBtn();
             if (typeof checkNoUpdateRecordBtns === 'function') checkNoUpdateRecordBtns();
-            if (typeof checkAddProblemBtns === 'function') checkAddProblemBtns();
         }
 
         // Return scan file handler
@@ -7839,149 +7697,6 @@
             });
         }
 
-        // Signed Shipping Record Logic
-        function handleSignedShippingFile(input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            document.getElementById('name-signedshipping').textContent = file.name;
-            document.getElementById('status-signedshipping').textContent = "Loading...";
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-                    processSignedShipping(rawRows);
-                } catch (error) {
-                    alert('Failed to parse file. Error: ' + error.message);
-                    resetSignedShipping();
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function processSignedShipping(rawRows) {
-            if (rawRows.length === 0) {
-                alert("The selected file is empty.");
-                resetSignedShipping();
-                return;
-            }
-
-            const headers = rawRows[0].map(h => String(h).trim().toLowerCase());
-            const latestScanPointIdx = headers.findIndex(h => h === "latest scanning point");
-            const latestScanTimeIdx = headers.findIndex(h => h === "latest scan time");
-            const entryTimeIdx = findEntryTimeColIdx(headers);
-            const signForIdentificationIdx = headers.findIndex(h => h === "sign for identification");
-
-            const waybillHeaders = ["waybill number", "waybill no", "waybill no.", "waybill", "tracking number", "tracking no", "tracking no.", "tracking", "运单号", "单号"];
-            let waybillIdx = -1;
-            for (const wbHeader of waybillHeaders) {
-                waybillIdx = headers.findIndex(h => h.includes(wbHeader));
-                if (waybillIdx !== -1) break;
-            }
-            if (waybillIdx === -1) waybillIdx = 0;
-
-            if (latestScanPointIdx === -1 || latestScanTimeIdx === -1 || entryTimeIdx === -1 || signForIdentificationIdx === -1) {
-                alert("Missing required columns in the uploaded file.\nRequired: 'Latest scanning point', 'Latest scan time', 'Entry time' (or 'Pickup time'), 'Sign for identification'.");
-                resetSignedShipping();
-                return;
-            }
-
-            const dataRows = rawRows.slice(1);
-            const groups = {};
-
-            for (let i = 0; i < dataRows.length; i++) {
-                const row = dataRows[i];
-                if (!row || row.length === 0) continue;
-
-                // 1. Filter: Sign for identification = "Normally Delivered"
-                const signVal = String(row[signForIdentificationIdx] !== undefined ? row[signForIdentificationIdx] : '').trim();
-                if (signVal.toLowerCase() !== "normally delivered") {
-                    continue;
-                }
-
-                // 2. Parse latest scan time (SignedDate)
-                const latestScanTimeVal = row[latestScanTimeIdx];
-                const latestScanTime = getJSDate(latestScanTimeVal);
-                if (!latestScanTime) continue;
-
-                const monthStr = String(latestScanTime.getUTCMonth() + 1).padStart(2, '0');
-                const dayStr = String(latestScanTime.getUTCDate()).padStart(2, '0');
-                const signedDate = `${monthStr}/${dayStr}`;
-
-                // 3. Parse entry time
-                const entryTimeVal = row[entryTimeIdx];
-                const entryTime = getJSDate(entryTimeVal);
-                if (!entryTime) continue;
-
-                // 4. Station (Latest scanning point)
-                const station = String(row[latestScanPointIdx] !== undefined ? row[latestScanPointIdx] : '').trim();
-                if (station === "") continue;
-
-                // 5. Timeline = Latest scan time - Entry time (in hours)
-                const diffMs = latestScanTime.getTime() - entryTime.getTime();
-                const timeline = diffMs / (3600 * 1000);
-
-                const key = `${station}|||${signedDate}`;
-                if (!groups[key]) {
-                    groups[key] = {
-                        station: station,
-                        signedDate: signedDate,
-                        sumTimeline: 0,
-                        count: 0
-                    };
-                }
-                groups[key].sumTimeline += timeline;
-                groups[key].count++;
-            }
-
-            // Map to final array
-            finalSignedShippingData = Object.values(groups).map(g => {
-                const avgTimeline = g.count > 0 ? (Math.round((g.sumTimeline / g.count) * 100) / 100).toFixed(2) : "0.00";
-                return {
-                    "Station": g.station,
-                    "SignedDate": g.signedDate,
-                    "Timeline": avgTimeline
-                };
-            });
-
-            // Sort by SignedDate chronologically, then Station alphabetically
-            finalSignedShippingData.sort((a, b) => {
-                if (a.SignedDate !== b.SignedDate) return a.SignedDate.localeCompare(b.SignedDate);
-                return a.Station.localeCompare(b.Station);
-            });
-
-            document.getElementById('status-signedshipping').textContent = `${finalSignedShippingData.length} records processed`;
-            document.getElementById('btn-export-signedshipping').disabled = false;
-            switchTab('signedshipping');
-        }
-
-        function exportSignedShipping() {
-            if (finalSignedShippingData.length === 0) {
-                alert('No data available to export.');
-                return;
-            }
-
-            const ws = XLSX.utils.json_to_sheet(finalSignedShippingData, {
-                header: ["Station", "SignedDate", "Timeline"]
-            });
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Sign-Ascan avg timline");
-            XLSX.writeFile(wb, "Sign-Ascan avg timline.xlsx");
-        }
-
-        function resetSignedShipping() {
-            finalSignedShippingData = [];
-            document.getElementById('file-signedshipping').value = '';
-            document.getElementById('name-signedshipping').textContent = 'No file chosen';
-            document.getElementById('status-signedshipping').textContent = '';
-            document.getElementById('btn-export-signedshipping').disabled = true;
-        }
 
         // Pending Processing Logic
         function handlePendingFile(input) {
@@ -8756,498 +8471,6 @@
             document.getElementById('btn-export-historical-pending-hub').disabled = true;
         }
 
-        // Driver Signed Processing Logic
-        function handleDriverSignedFile(input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            document.getElementById('name-driversigned').textContent = file.name;
-            document.getElementById('status-driversigned').textContent = "Loading...";
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-                    processDriverSigned(rawRows);
-                } catch (error) {
-                    alert('Failed to parse file. Error: ' + error.message);
-                    resetDriverSigned();
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function findSigningTimeIndex(headersLower) {
-            const signingTimeHeaders = [
-                "signing time", "sign time", "signed time", "signing_time", "sign_time", "signed_time",
-                "signing date", "sign date", "signed date", "signing_date", "sign_date", "signed_date",
-                "signing datetime", "sign datetime", "signed datetime", "signingdatetime",
-                "latest scan time", "scan time", "scanning time",
-                "delivery time", "delivered time", "delivery date", "delivered date",
-                "签收时间", "签收日期", "妥投时间", "派送时间", "扫描时间"
-            ];
-            let signingTimeIdx = -1;
-            for (const stHeader of signingTimeHeaders) {
-                signingTimeIdx = headersLower.findIndex(h => h.includes(stHeader));
-                if (signingTimeIdx !== -1) break;
-            }
-            if (signingTimeIdx === -1) {
-                signingTimeIdx = headersLower.findIndex(h => 
-                    (h.includes("sign") && (h.includes("time") || h.includes("date"))) || 
-                    h.includes("签收") || 
-                    h.includes("妥投") || 
-                    h.includes("zustell")
-                );
-            }
-            if (signingTimeIdx === -1) {
-                signingTimeIdx = headersLower.findIndex(h => h.includes("signing") || h.includes("signed"));
-            }
-            return signingTimeIdx;
-        }
-
-        function processDriverSigned(rawRows) {
-            if (rawRows.length === 0) {
-                alert("The selected file is empty.");
-                resetDriverSigned();
-                return;
-            }
-
-            const headerRow = rawRows[0];
-            const headersLower = headerRow.map(h => String(h || '').trim().toLowerCase());
-            const signingTimeIdx = findSigningTimeIndex(headersLower);
-
-            let validRows = [];
-            const dataRows = rawRows.slice(1);
-            if (signingTimeIdx !== -1) {
-                for (let i = 0; i < dataRows.length; i++) {
-                    const row = dataRows[i];
-                    if (!row || row.length === 0) continue;
-                    const val = row[signingTimeIdx];
-                    if (val !== undefined && val !== null && String(val).trim() !== '') {
-                        validRows.push(row);
-                    }
-                }
-            } else {
-                alert("Warning: Could not locate 'Signing time' column in the uploaded Driver signed file.\nPlease ensure the file contains a signing time column.");
-                validRows = dataRows;
-            }
-
-            rawDriverSignedRows = [headerRow, ...validRows];
-            lastFilteredDriverSignedRecords = []; // Reset cache whenever a new file is processed
-            document.getElementById('status-driversigned').textContent = `${validRows.length} valid signed records loaded (filtered ${dataRows.length - validRows.length} empty)`;
-
-            document.getElementById('btn-export-driver-id-signed').disabled = false;
-            const btnAbnormal = document.getElementById('btn-export-abnormal-signed');
-            if (btnAbnormal) btnAbnormal.disabled = false;
-            checkDriverSignedBtn();
-
-            switchTab('driversigned');
-        }
-
-        function checkDriverSignedBtn() {
-            const hasDriver = rawDriverSignedRows.length > 0;
-            const hasScan = (rawScanRecordsRows && rawScanRecordsRows.length > 0);
-            const btn = document.getElementById('btn-export-driver-signed');
-            if (btn) {
-                btn.disabled = !(hasDriver && hasScan);
-            }
-        }
-
-        function getFilteredDriverRecords() {
-            if (rawDriverSignedRows.length <= 1) return [];
-
-            const ttInput = document.getElementById('input-tt-record-per-driver');
-            const othersInput = document.getElementById('input-others-record-per-driver');
-            const totalInput = document.getElementById('input-total-spot-check');
-            const specialDriversInput = document.getElementById('input-special-drivers');
-
-            const ttVal = ttInput ? parseInt(ttInput.value, 10) : 0;
-            const othersVal = othersInput ? parseInt(othersInput.value, 10) : 0;
-            const totalVal = totalInput ? parseInt(totalInput.value, 10) : NaN;
-
-            const safeTTVal = isNaN(ttVal) || ttVal < 0 ? 0 : ttVal;
-            const safeOthersVal = isNaN(othersVal) || othersVal < 0 ? 0 : othersVal;
-            const hasTotalLimit = !isNaN(totalVal) && totalVal > 0;
-            const maxTotal = hasTotalLimit ? totalVal : Infinity;
-
-            if (safeTTVal === 0 && safeOthersVal === 0) {
-                alert("Please enter a valid positive number for TT Signed per driver or Others Signed per driver.");
-                return [];
-            }
-
-            // Parse special driver input (supporting multi-line, comma, semicolon, whitespace)
-            const rawSpecialText = specialDriversInput ? specialDriversInput.value : '';
-            const rawSpecialTokens = rawSpecialText ? rawSpecialText.split(/[\r\n,;\s]+/).map(s => s.trim()).filter(s => s.length > 0) : [];
-            const specialDriversList = [];
-            const specialDriverSet = new Set();
-            for (const token of rawSpecialTokens) {
-                const upper = token.toUpperCase();
-                if (!specialDriverSet.has(upper)) {
-                    specialDriverSet.add(upper);
-                    specialDriversList.push(upper);
-                }
-            }
-            const hasSpecialDrivers = specialDriversList.length > 0;
-
-            const headers = rawDriverSignedRows[0].map(h => String(h).trim().toLowerCase());
-            
-            // Locate columns
-            const deliveryOutletIdx = headers.findIndex(h => h === "delivery outlet" || h.includes("delivery outlet") || h.includes("网点") || h.includes("派送网点"));
-            let driverIdIdx = headers.findIndex(h => h === "courier id" || h.includes("courier id") || h.includes("courier") || h === "driver id" || h.includes("driver id") || h.includes("司机id") || h.includes("司机编号"));
-            if (driverIdIdx === -1) driverIdIdx = 5; // Column F default
-            
-            const waybillHeaders = ["waybill number", "waybill no", "waybill no.", "waybill", "tracking number", "tracking no", "tracking no.", "tracking", "运单号", "单号"];
-            let waybillIdx = -1;
-            for (const wbHeader of waybillHeaders) {
-                waybillIdx = headers.findIndex(h => h.includes(wbHeader));
-                if (waybillIdx !== -1) break;
-            }
-            if (waybillIdx === -1) waybillIdx = 0; // Default to Column A
-
-            const signingTimeIdx = findSigningTimeIndex(headers);
-            const clientIdx = findClientColIdx(headers);
-
-            const dataRows = rawDriverSignedRows.slice(1);
-            const driverGroups = {};
-
-            for (let i = 0; i < dataRows.length; i++) {
-                const row = dataRows[i];
-                if (!row || row.length === 0) continue;
-
-                const waybill = String(row[waybillIdx] !== undefined ? row[waybillIdx] : '').trim();
-                const driverId = String(row[driverIdIdx] !== undefined ? row[driverIdIdx] : '').trim();
-                const station = deliveryOutletIdx !== -1 ? String(row[deliveryOutletIdx] !== undefined ? row[deliveryOutletIdx] : '').trim() : '';
-
-                if (waybill === '' || driverId === '') continue;
-
-                // Ensure Signing time is strictly not empty
-                if (signingTimeIdx !== -1) {
-                    const stVal = row[signingTimeIdx];
-                    if (stVal === undefined || stVal === null || String(stVal).trim() === '') continue;
-                }
-
-                if (!driverGroups[driverId]) {
-                    driverGroups[driverId] = [];
-                }
-
-                const client = resolveClientValue(waybill, row, clientIdx);
-                const signingTimeRaw = signingTimeIdx !== -1 ? row[signingTimeIdx] : '';
-                const signingTimeFormatted = signingTimeRaw ? formatSigningTime(signingTimeRaw) : '';
-
-                driverGroups[driverId].push({
-                    waybill: waybill,
-                    driverId: driverId,
-                    station: station,
-                    client: client,
-                    signingTime: signingTimeFormatted
-                });
-            }
-
-            // Fisher-Yates Shuffle
-            function shuffle(array) {
-                for (let i = array.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [array[i], array[j]] = [array[j], array[i]];
-                }
-                return array;
-            }
-
-            // Helper to sample from a driver group
-            function sampleFromDriver(group, remainingSlots) {
-                const ttList = group.filter(r => r.client === "TT");
-                const othersList = group.filter(r => r.client !== "TT");
-
-                const shuffledTT = shuffle([...ttList]);
-                const shuffledOthers = shuffle([...othersList]);
-
-                const sampled = [];
-                if (safeTTVal > 0) {
-                    sampled.push(...shuffledTT.slice(0, safeTTVal));
-                }
-                if (safeOthersVal > 0) {
-                    sampled.push(...shuffledOthers.slice(0, safeOthersVal));
-                }
-
-                if (remainingSlots !== undefined && remainingSlots < sampled.length) {
-                    return sampled.slice(0, remainingSlots);
-                }
-                return sampled;
-            }
-
-            const filtered = [];
-
-            // Phase 1: Special Drivers Priority
-            if (hasSpecialDrivers) {
-                // Find all matching driver groups for special drivers (case-insensitive)
-                const matchedSpecialDriverIds = [];
-                const allDriverIds = Object.keys(driverGroups);
-
-                for (const targetUpper of specialDriversList) {
-                    const matchedId = allDriverIds.find(id => id.toUpperCase() === targetUpper);
-                    if (matchedId && !matchedSpecialDriverIds.includes(matchedId)) {
-                        matchedSpecialDriverIds.push(matchedId);
-                    }
-                }
-
-                for (const dId of matchedSpecialDriverIds) {
-                    if (hasTotalLimit && filtered.length >= maxTotal) break;
-                    const remainingSlots = hasTotalLimit ? maxTotal - filtered.length : undefined;
-                    const samples = sampleFromDriver(driverGroups[dId], remainingSlots);
-                    filtered.push(...samples);
-                }
-
-                // Phase 2: Supplement from other drivers if hasTotalLimit and not yet full
-                if (hasTotalLimit && filtered.length < maxTotal) {
-                    const otherDriverIds = allDriverIds.filter(id => !matchedSpecialDriverIds.includes(id));
-                    const shuffledOtherDriverIds = shuffle([...otherDriverIds]);
-
-                    for (const dId of shuffledOtherDriverIds) {
-                        if (filtered.length >= maxTotal) break;
-                        const remainingSlots = maxTotal - filtered.length;
-                        const samples = sampleFromDriver(driverGroups[dId], remainingSlots);
-                        filtered.push(...samples);
-                    }
-                }
-            } else {
-                // No special drivers specified: sample from all drivers
-                const allDriverIds = Object.keys(driverGroups);
-                const idsToIterate = hasTotalLimit ? shuffle([...allDriverIds]) : allDriverIds;
-
-                for (const dId of idsToIterate) {
-                    if (hasTotalLimit && filtered.length >= maxTotal) break;
-                    const remainingSlots = hasTotalLimit ? maxTotal - filtered.length : undefined;
-                    const samples = sampleFromDriver(driverGroups[dId], remainingSlots);
-                    filtered.push(...samples);
-                }
-            }
-
-            return filtered;
-        }
-
-        function exportDriverIDSigned() {
-            const filtered = getFilteredDriverRecords();
-            if (filtered.length === 0) {
-                alert("No records to export.");
-                return;
-            }
-
-            lastFilteredDriverSignedRecords = filtered;
-
-            const exportData = filtered.map(r => ({
-                "waybillnumber": r.waybill,
-                "driverID": r.driverId,
-                "station": r.station
-            }));
-
-            const ws = XLSX.utils.json_to_sheet(exportData, {
-                header: ["waybillnumber", "driverID", "station"]
-            });
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "DriverID_Signed");
-            XLSX.writeFile(wb, "driver_id_signed.xlsx");
-        }
-
-        function exportDriverSigned() {
-            const scanMap = getLatestScanRecordsMap();
-            const hasScan = (rawScanRecordsRows && rawScanRecordsRows.length > 0);
-            if (!hasScan) {
-                alert("Please upload scan records first.");
-                return;
-            }
-
-            let recordsToUse = lastFilteredDriverSignedRecords;
-            if (!recordsToUse || recordsToUse.length === 0) {
-                recordsToUse = getFilteredDriverRecords();
-                if (recordsToUse.length === 0) {
-                    alert("No driver signed records available.");
-                    return;
-                }
-                lastFilteredDriverSignedRecords = recordsToUse;
-            }
-
-            const exportData = [];
-            for (const r of recordsToUse) {
-                let station = r.station;
-                let signedDate = "";
-                let driverName = "";
-
-                if (scanMap[r.waybill]) {
-                    const scanRec = scanMap[r.waybill];
-                    station = scanRec.lastScanStation || r.station;
-                    signedDate = scanRec.lastScanDate;
-                    driverName = scanRec.driver;
-                }
-
-                // If scan records did not provide lastScanDate, fallback to signingTime from Driver signed file
-                if (!signedDate) {
-                    signedDate = r.signingTime || "";
-                }
-
-                exportData.push({
-                    "station": station,
-                    "signedDate": signedDate,
-                    "Client": r.client || getWaybillClient(r.waybill),
-                    "waybill": r.waybill,
-                    "driver name": driverName
-                });
-            }
-
-            if (exportData.length === 0) {
-                alert("No records to export.");
-                return;
-            }
-
-            const ws = XLSX.utils.json_to_sheet(exportData, {
-                header: ["station", "signedDate", "Client", "waybill", "driver name"]
-            });
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Driver_Signed");
-            XLSX.writeFile(wb, "driver_signed.xlsx");
-        }
-
-        function formatSigningTime(val) {
-            if (val === undefined || val === null) return '';
-            const date = getJSDate(val);
-            if (!date) return String(val).trim();
-            const year = date.getUTCFullYear();
-            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-            const day = String(date.getUTCDate()).padStart(2, '0');
-            const hh = String(date.getUTCHours()).padStart(2, '0');
-            const mm = String(date.getUTCMinutes()).padStart(2, '0');
-            const ss = String(date.getUTCSeconds()).padStart(2, '0');
-            return `${year}-${month}-${day} ${hh}:${mm}:${ss}`;
-        }
-
-        function exportAbnormalSigned() {
-            if (!rawDriverSignedRows || rawDriverSignedRows.length <= 1) {
-                alert("Please upload Driver signed file first.");
-                return;
-            }
-
-            const gapInput = document.getElementById('input-signed-gap-time');
-            const gapThreshold = gapInput ? parseFloat(gapInput.value) : NaN;
-            if (isNaN(gapThreshold) || gapThreshold < 0) {
-                alert("Please enter a valid non-negative number for signed gap time (in minutes).");
-                return;
-            }
-
-            const headers = rawDriverSignedRows[0].map(h => String(h).trim().toLowerCase());
-
-            // 1. Station: delivery outlet
-            let deliveryOutletIdx = headers.findIndex(h => h === "delivery outlet" || h.includes("delivery outlet") || h.includes("网点") || h.includes("派送网点") || h.includes("station"));
-
-            // 2. Courier ID: Column F default (index 5)
-            let courierIdIdx = headers.findIndex(h => h === "courier id" || h.includes("courier id") || h.includes("courier") || h.includes("driver id") || h.includes("司机编号") || h.includes("司机id"));
-            if (courierIdIdx === -1) courierIdIdx = 5;
-
-            // 3. Waybill: Column A default (index 0)
-            const waybillHeaders = ["waybill number", "waybill no", "waybill no.", "waybill", "tracking number", "tracking no", "tracking no.", "tracking", "运单号", "单号"];
-            let waybillIdx = -1;
-            for (const wbHeader of waybillHeaders) {
-                waybillIdx = headers.findIndex(h => h.includes(wbHeader));
-                if (waybillIdx !== -1) break;
-            }
-            if (waybillIdx === -1) waybillIdx = 0;
-
-            // 4. Signing time
-            const signingTimeIdx = findSigningTimeIndex(headers);
-            if (signingTimeIdx === -1) {
-                alert("Cannot locate 'Signing time' column in the uploaded Driver signed file.\nPlease ensure the file contains a signing time column.");
-                return;
-            }
-
-            const dataRows = rawDriverSignedRows.slice(1);
-            const courierGroups = {};
-
-            for (let i = 0; i < dataRows.length; i++) {
-                const row = dataRows[i];
-                if (!row || row.length === 0) continue;
-
-                const waybill = String(row[waybillIdx] !== undefined ? row[waybillIdx] : '').trim();
-                const courierId = String(row[courierIdIdx] !== undefined ? row[courierIdIdx] : '').trim();
-                const station = deliveryOutletIdx !== -1 ? String(row[deliveryOutletIdx] !== undefined ? row[deliveryOutletIdx] : '').trim() : '';
-                const rawTime = row[signingTimeIdx];
-
-                if (waybill === '' || courierId === '' || rawTime === undefined || rawTime === null || String(rawTime).trim() === '') {
-                    continue;
-                }
-
-                const dateObj = getJSDate(rawTime);
-                if (!dateObj || isNaN(dateObj.getTime())) continue;
-
-                if (!courierGroups[courierId]) {
-                    courierGroups[courierId] = [];
-                }
-                courierGroups[courierId].push({
-                    station: station,
-                    courierId: courierId,
-                    waybill: waybill,
-                    dateObj: dateObj,
-                    timestamp: dateObj.getTime(),
-                    signingTimeStr: formatSigningTime(rawTime)
-                });
-            }
-
-            const abnormalRecords = [];
-            const sortedCourierIds = Object.keys(courierGroups).sort();
-
-            for (const cId of sortedCourierIds) {
-                const group = courierGroups[cId];
-                // Sort by Signing time ascending (从小到大排序)
-                group.sort((a, b) => a.timestamp - b.timestamp);
-
-                for (let i = 1; i < group.length; i++) {
-                    const curr = group[i];
-                    const prev = group[i - 1];
-                    const gapMinutes = (curr.timestamp - prev.timestamp) / (60 * 1000);
-
-                    if (gapMinutes <= gapThreshold) {
-                        const roundedGap = Math.round(gapMinutes * 100) / 100;
-                        abnormalRecords.push({
-                            "station": curr.station,
-                            "courier ID": curr.courierId,
-                            "waybill": curr.waybill,
-                            "Signing time": curr.signingTimeStr,
-                            "last waybill": prev.waybill,
-                            "last Signing time": prev.signingTimeStr,
-                            "signed gap time": roundedGap
-                        });
-                    }
-                }
-            }
-
-            if (abnormalRecords.length === 0) {
-                alert(`No abnormal signed records found with signed gap time <= ${gapThreshold} min.`);
-                return;
-            }
-
-            const ws = XLSX.utils.json_to_sheet(abnormalRecords, {
-                header: ["station", "courier ID", "waybill", "Signing time", "last waybill", "last Signing time", "signed gap time"]
-            });
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Abnormal_Signed");
-            XLSX.writeFile(wb, "abnormal_signed.xlsx");
-        }
-
-        function resetDriverSigned() {
-            rawDriverSignedRows = [];
-            lastFilteredDriverSignedRecords = [];
-            document.getElementById('file-driversigned').value = '';
-            document.getElementById('name-driversigned').textContent = 'No file chosen';
-            document.getElementById('status-driversigned').textContent = '';
-            document.getElementById('btn-export-driver-id-signed').disabled = true;
-            document.getElementById('btn-export-driver-signed').disabled = true;
-            const btnAbnormal = document.getElementById('btn-export-abnormal-signed');
-            if (btnAbnormal) btnAbnormal.disabled = true;
-        }
-
         // NoUpdate Record file handlers and export/matching logic
         function handleNoUpdateRecordFile(input) {
             const file = input.files[0];
@@ -9293,55 +8516,6 @@
             document.getElementById('name-noupdaterecord').textContent = 'No file chosen';
             document.getElementById('status-noupdaterecord').textContent = '';
             checkNoUpdateRecordBtns();
-        }
-
-        // Delivery Times file handlers
-        function handleDeliveryTimesFile(input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            document.getElementById('name-deliverytimes').textContent = file.name;
-            document.getElementById('status-deliverytimes').textContent = "Loading...";
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-                    processDeliveryTimes(rawRows);
-                } catch (error) {
-                    alert('Failed to parse Delivery times file. Error: ' + error.message);
-                    resetDeliveryTimes();
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function processDeliveryTimes(rawRows) {
-            if (rawRows.length === 0) {
-                alert("The selected Delivery times file is empty.");
-                resetDeliveryTimes();
-                return;
-            }
-
-            rawDeliveryTimesRows = rawRows;
-            document.getElementById('status-deliverytimes').textContent = `${rawDeliveryTimesRows.length - 1} records loaded`;
-            checkAddProblemBtns();
-            switchTab('addproblem');
-        }
-
-        function resetDeliveryTimes() {
-            rawDeliveryTimesRows = [];
-            const inputEl = document.getElementById('file-deliverytimes');
-            if (inputEl) inputEl.value = '';
-            const nameEl = document.getElementById('name-deliverytimes');
-            if (nameEl) nameEl.textContent = 'No file chosen';
-            const statusEl = document.getElementById('status-deliverytimes');
-            if (statusEl) statusEl.textContent = '';
-            checkAddProblemBtns();
         }
 
         function checkNoUpdateRecordBtns() {
@@ -10279,1174 +9453,349 @@
             XLSX.writeFile(wb, "NoUpdatePending.xlsx");
         }
 
-        // ==================== Receive & Delivery Logic ====================
-        function handleArriveImportFile(input) {
+        // ==================== MetricData Logic ====================
+        function toggleSidebarTag(tagId) {
+            const el = document.getElementById(tagId);
+            if (!el) return;
+            el.classList.toggle('open');
+            if (el.classList.contains('open')) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function handleMetricSignedByAscanFile(input) {
             const file = input.files[0];
             if (!file) return;
 
-            document.getElementById('name-arriveimport').textContent = file.name;
-            document.getElementById('status-arriveimport').textContent = "Loading...";
+            document.getElementById('name-metric-signedbyascan').textContent = file.name;
+            document.getElementById('status-metric-signedbyascan').textContent = "Loading...";
 
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-                    
-                    // arrive import的文件先删除第一行
-                    const rowsWithoutFirst = (rawRows && rawRows.length > 1) ? rawRows.slice(1) : [];
-
-                    rawArriveImportRows = rowsWithoutFirst;
-                    document.getElementById('status-arriveimport').textContent = `${rawArriveImportRows.length} rows loaded`;
-                    checkReceiveBtns();
+                    const targetSheets = ["妥投率-网点维度-组件", "妥投率-州维度-州"];
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true, sheets: targetSheets });
+                    processMetricSignedByAscan(workbook);
                 } catch (error) {
-                    alert('Failed to parse arrive import file: ' + error.message);
-                    resetArriveImport();
+                    alert('Failed to parse SignedByAscan% file. Error: ' + error.message);
+                    resetMetricSignedByAscan();
                 }
             };
             reader.readAsArrayBuffer(file);
         }
 
-        function resetArriveImport() {
-            rawArriveImportRows = [];
-            const inputEl = document.getElementById('file-arriveimport');
-            if (inputEl) inputEl.value = '';
-            const nameEl = document.getElementById('name-arriveimport');
-            if (nameEl) nameEl.textContent = 'No file chosen';
-            const statusEl = document.getElementById('status-arriveimport');
-            if (statusEl) statusEl.textContent = '';
-            checkReceiveBtns();
-        }
-
-        function handleDeliveryImportFile(input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            document.getElementById('name-deliveryimport').textContent = file.name;
-            document.getElementById('status-deliveryimport').textContent = "Loading...";
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-                    let normalized = normalizeReceiveSheet(rawRows);
-                    if (!normalized.length) normalized = normalizeSimpleReceiveSheet(rawRows);
-
-                    rawDeliveryImportRows = normalized;
-                    document.getElementById('status-deliveryimport').textContent = `${rawDeliveryImportRows.length} rows loaded`;
-                    checkReceiveBtns();
-                    switchTab('receive');
-                } catch (error) {
-                    alert('Failed to parse delivery import file: ' + error.message);
-                    resetDeliveryImport();
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function resetDeliveryImport() {
-            rawDeliveryImportRows = [];
-            const inputEl = document.getElementById('file-deliveryimport');
-            if (inputEl) inputEl.value = '';
-            const nameEl = document.getElementById('name-deliveryimport');
-            if (nameEl) nameEl.textContent = 'No file chosen';
-            const statusEl = document.getElementById('status-deliveryimport');
-            if (statusEl) statusEl.textContent = '';
-            checkReceiveBtns();
-        }
-
-        function checkReceiveBtns() {
-            const hasDelivery = rawDeliveryImportRows && rawDeliveryImportRows.length > 0;
-            const hasArrive = rawArriveImportRows && rawArriveImportRows.length > 0;
-            const btn = document.getElementById('btn-export-delivery');
-            if (btn) {
-                btn.removeAttribute('disabled');
-                btn.style.opacity = hasDelivery ? '1' : '0.65';
-                btn.style.cursor = 'pointer';
+        function findMetricColIdx(headersLower, aliases) {
+            for (const alias of aliases) {
+                const idx = headersLower.findIndex(h => h === alias);
+                if (idx !== -1) return idx;
             }
-            const statusBox = document.getElementById('receive-status-box');
-            if (statusBox) {
-                if (hasDelivery && hasArrive) {
-                    statusBox.innerHTML = `<span style="color: #2e7d32; font-weight: 600;">Ready to export!</span> Loaded <strong>delivery import</strong> (${rawDeliveryImportRows.length} rows) and <strong>arrive import</strong> (${rawArriveImportRows.length} rows).`;
-                } else if (hasDelivery) {
-                    statusBox.innerHTML = `<span style="color: #b82525; font-weight: 600;">Delivery import loaded (${rawDeliveryImportRows.length} rows).</span> Arrive import not loaded (received volume will default to 0). Ready to export.`;
-                } else {
-                    statusBox.innerHTML = `Upload <strong>delivery import</strong> (HUB Delivery) and optionally <strong>arrive import</strong> (DC / HUB Receive) to enable export delivery.`;
-                }
+            for (const alias of aliases) {
+                const idx = headersLower.findIndex(h => h.includes(alias));
+                if (idx !== -1) return idx;
             }
+            return -1;
         }
 
-        // --- Date & Formatting Helper Functions for Receive / Delivery ---
-        function dateFrom(value) {
-            if (!value) return null;
-            if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
-            if (typeof value === "number") {
-                if (typeof XLSX !== "undefined" && XLSX.SSF && XLSX.SSF.parse_date_code) {
-                    try {
-                        const parsed = XLSX.SSF.parse_date_code(value);
-                        if (parsed) return makeDate(parsed.y, parsed.m, parsed.d);
-                    } catch (e) {}
-                }
-                let days = value;
-                if (days >= 60) days -= 1;
-                return new Date(Math.round((days - 25569) * 86400 * 1000));
+        function formatMetricDate(val) {
+            if (val === null || val === undefined || val === "") return "";
+            if (val instanceof Date && !isNaN(val.getTime())) {
+                const y = val.getFullYear();
+                const m = String(val.getMonth() + 1).padStart(2, '0');
+                const d = String(val.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
             }
-            const text = String(value).trim();
-            if (!text) return null;
-
-            // 1) YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
-            let match = text.match(/^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})/);
-            if (match) return makeDate(+match[1], +match[2], +match[3]);
-
-            // 2) DD.MM.YYYY or DD-MM-YYYY or DD/MM/YYYY
-            const compact = text.replace(/[\s,]/g, "");
-            match = compact.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
-            if (match) {
-                let year = +match[3];
-                if (year < 100) year += 2000;
-                let day = +match[1];
-                let month = +match[2];
-                if (month > 12 && day <= 12) {
-                    day = +match[2];
-                    month = +match[1];
-                }
-                return makeDate(year, month, day);
-            }
-
-            if (typeof getJSDate === "function") {
-                const jsD = getJSDate(value);
-                if (jsD && !isNaN(jsD.getTime())) return jsD;
-            }
-
-            const d = new Date(text);
-            return isNaN(d.getTime()) ? null : d;
+            return String(val).trim().replace(/\//g, '-');
         }
 
-        function makeDate(year, month, day) {
-            const date = new Date(year, month - 1, day);
-            if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
-            return date;
+        function isMetricTotalLabel(val) {
+            const s = String(val ?? '').trim().toLowerCase();
+            return s === 'total' || s === '合计' || s === '汇总' || s === '总计';
         }
 
-        function toDateKey(date) {
-            if (!date) return "";
-            if (typeof date === "string") {
-                const text = date.trim();
-                let m = text.match(/^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})/);
-                if (m) {
-                    return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-                }
-                m = text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
-                if (m) {
-                    let y = +m[3];
-                    if (y < 100) y += 2000;
-                    let d = +m[1];
-                    let mo = +m[2];
-                    if (mo > 12 && d <= 12) {
-                        d = +m[2];
-                        mo = +m[1];
-                    }
-                    return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-                }
-            }
-            const d = (date instanceof Date) ? date : dateFrom(date);
-            if (!d || isNaN(d.getTime())) return "";
-            const y = d.getFullYear();
-            const mo = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
-            return `${y}-${mo}-${day}`;
+        function formatMetricVolume(val) {
+            if (val === "" || val === null || val === undefined) return "";
+            const n = Number(val);
+            return isNaN(n) ? String(val).trim() : Math.round(n);
         }
 
-        function receiveClean(val) {
-            if (val === null || val === undefined) return "";
-            if (val instanceof Date) return toDateKey(val);
-            return String(val).trim();
-        }
-
-        function receiveNum(val) {
-            if (typeof val === "number") return Number.isFinite(val) ? val : 0;
-            const parsed = parseFloat(receiveClean(val).replace(/,/g, "").replace("%", ""));
-            return Number.isFinite(parsed) ? parsed : 0;
-        }
-
-        function receiveNormalizeLookupKey(value) {
-            return receiveClean(value).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "");
-        }
-
-        function receiveNormalizeStationName(station) {
-            return receiveClean(station);
-        }
-
-        function isDcStation(station) {
-            const value = receiveNormalizeLookupKey(station);
-            return value === "stuttgarthub" || value === "stuttgart" || value.includes("stuttgarthub");
-        }
-
-        function inReceiveDateRange(value) {
-            if (!value) return false;
-            const d = (value instanceof Date) ? value : dateFrom(value);
-            if (!d || isNaN(d.getTime())) return false;
-            if (d.getDay() === 0) return false; // Sunday
-            const holidays = getPublicHolidaysSet();
-            const dateStr = toDateKey(d);
-            if (holidays.has(dateStr)) return false;
-            return true;
-        }
-
-        function getDeliveryRowValue(row, fieldAliases, fallbackColIndex) {
-            if (!row) return "";
-            if (fieldAliases && fieldAliases.length > 0) {
-                for (const key of Object.keys(row)) {
-                    if (key.startsWith("__col")) continue;
-                    const normKey = receiveNormalizeLookupKey(key);
-                    for (const alias of fieldAliases) {
-                        const normAlias = receiveNormalizeLookupKey(alias);
-                        if (normAlias && (normKey === normAlias || normKey.includes(normAlias))) {
-                            if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== "") {
-                                return row[key];
-                            }
-                        }
-                    }
-                }
-            }
-            if (fallbackColIndex !== undefined && row[`__col${fallbackColIndex}`] !== undefined) {
-                return row[`__col${fallbackColIndex}`];
-            }
-            return "";
-        }
-
-        function normalizeReceiveSheet(rows) {
-            const headerIndex = rows.findIndex(row => row && row.some(cell => {
-                const value = receiveClean(cell);
-                return value.includes("日期") || value.toLowerCase() === "date" || value.toLowerCase().includes("delivery success rate") || value.toLowerCase().includes("station") || value.includes("网点");
-            }));
-            if (headerIndex < 0) return [];
-            const headerRow = rows[headerIndex] || [];
-            const width = Math.max(headerRow.length, ...rows.slice(headerIndex + 1).map(r => r ? r.length : 0));
-            const headers = Array.from({ length: width }, (_, col) => receiveClean(headerRow[col]));
-
-            return rows.slice(headerIndex + 1)
-                .filter(row => row && row.some(cell => receiveClean(cell) !== ""))
-                .map(row => {
-                    const out = {};
-                    headers.forEach((head, i) => out[head || `Column ${i + 1}`] = row[i]);
-                    for (let i = 0; i < Math.max(row.length, headers.length); i++) {
-                        out[`__col${i}`] = row[i] !== undefined ? row[i] : "";
-                    }
-                    return out;
-                });
-        }
-
-        function normalizeSimpleReceiveSheet(rows) {
-            if (!rows.length) return [];
-            const headers = (rows[0] || []).map(cell => receiveClean(cell));
-            return rows.slice(1)
-                .filter(row => row && row.some(cell => receiveClean(cell) !== ""))
-                .map(row => {
-                    const out = {};
-                    headers.forEach((head, i) => out[head || `Column ${i + 1}`] = row[i]);
-                    for (let i = 0; i < Math.max(row.length, headers.length); i++) {
-                        out[`__col${i}`] = row[i] !== undefined ? row[i] : "";
-                    }
-                    return out;
-                });
-        }
-
-        function formatDeliveryRate(val) {
-            if (val === undefined || val === null || String(val).trim() === "") {
-                return "0.00%";
-            }
-            if (typeof val === "number") {
-                if (!Number.isFinite(val)) return "0.00%";
-                const pct = val <= 1 ? val * 100 : val;
-                return `${Math.min(100, Math.max(0, pct)).toFixed(2)}%`;
-            }
+        function formatMetricPercent(val) {
+            if (val === "" || val === null || val === undefined) return "";
             const str = String(val).trim();
-            if (str.includes("%")) {
-                const num = parseFloat(str.replace(/%/g, "").trim());
-                if (!isNaN(num)) {
-                    return `${Math.min(100, Math.max(0, num)).toFixed(2)}%`;
-                }
-                return str;
+            if (str.endsWith('%')) {
+                const n = parseFloat(str);
+                return isNaN(n) ? str : `${n.toFixed(2)}%`;
             }
-            const num = parseFloat(str);
-            if (!isNaN(num)) {
-                const pct = num <= 1 ? num * 100 : num;
-                return `${Math.min(100, Math.max(0, pct)).toFixed(2)}%`;
-            }
-            return str;
+            const n = Number(val);
+            return isNaN(n) ? str : `${(n * 100).toFixed(2)}%`;
         }
 
-        function getDeliverySuccessRate(row) {
-            if (!row) return "0.00%";
+        function processMetricSignedByAscan(workbook) {
+            const stationSheetName = "妥投率-网点维度-组件";
+            const stateSheetName = "妥投率-州维度-州";
+            const stationSheet = workbook.Sheets[stationSheetName];
+            const stateSheet = workbook.Sheets[stateSheetName];
 
-            // 1. Highest Priority: exact or partial match for Delivery Success Rate in headers
-            for (const key of Object.keys(row)) {
-                if (key.startsWith("__col")) continue;
-                const norm = receiveNormalizeLookupKey(key);
-                if (norm === "deliverysuccessrate" || norm.includes("deliverysuccessrate")) {
-                    const val = row[key];
-                    if (val !== undefined && val !== null && String(val).trim() !== "") {
-                        return formatDeliveryRate(val);
-                    }
-                }
+            if (!stationSheet && !stateSheet) {
+                alert(`未找到目标 Sheet："${stationSheetName}" 或 "${stateSheetName}"。`);
+                resetMetricSignedByAscan();
+                return;
             }
 
-            // 2. Priority: success rate or Chinese aliases
-            const successAliases = ["successrate", "妥投率", "派送成功率", "deliverysignoffrate", "signoffrate", "signrate", "签收率"];
-            for (const key of Object.keys(row)) {
-                if (key.startsWith("__col")) continue;
-                const norm = receiveNormalizeLookupKey(key);
-                for (const alias of successAliases) {
-                    const normAlias = receiveNormalizeLookupKey(alias);
-                    if (normAlias && (norm === normAlias || norm.includes(normAlias))) {
-                        const val = row[key];
-                        if (val !== undefined && val !== null && String(val).trim() !== "") {
-                            return formatDeliveryRate(val);
+            const combinedRows = [];
+
+            // 1. Parse 网点维度 Sheet
+            if (stationSheet) {
+                const rawRows = XLSX.utils.sheet_to_json(stationSheet, { header: 1, defval: "" });
+                if (rawRows.length > 1) {
+                    const headersLower = rawRows[0].map(h => String(h).trim().toLowerCase());
+                    const dateIdx = findMetricColIdx(headersLower, ["揽件日期", "ascandate", "ascan date"]);
+                    const stationIdx = findMetricColIdx(headersLower, ["派件网点名称", "station", "网点名称"]);
+                    const volIdx = findMetricColIdx(headersLower, ["派件量", "volume"]);
+                    const r24Idx = findMetricColIdx(headersLower, ["24h签收率", "24hsigned%"]);
+                    const r48Idx = findMetricColIdx(headersLower, ["48h签收率", "48hsigned%"]);
+                    const r72Idx = findMetricColIdx(headersLower, ["72h签收率", "72hsigned%"]);
+
+                    let lastValidDate = "";
+                    for (let i = 1; i < rawRows.length; i++) {
+                        const row = rawRows[i];
+                        if (!row || row.length === 0) continue;
+
+                        const rawDate = dateIdx !== -1 ? row[dateIdx] : "";
+                        if (isMetricTotalLabel(rawDate)) continue;
+                        if (rawDate !== "" && rawDate !== null && rawDate !== undefined) {
+                            lastValidDate = formatMetricDate(rawDate);
                         }
-                    }
-                }
-            }
 
-            // 3. Fallback: column 9 (Column J in Excel) or scan columns for percentage
-            if (row["__col9"] !== undefined && row["__col9"] !== null && String(row["__col9"]).trim() !== "") {
-                return formatDeliveryRate(row["__col9"]);
-            }
-            for (let c = 15; c >= 0; c--) {
-                const val = row[`__col${c}`];
-                if (val !== undefined && val !== null) {
-                    const s = String(val).trim();
-                    if (s.includes("%")) {
-                        return formatDeliveryRate(val);
-                    }
-                }
-            }
+                        const currentDate = lastValidDate;
+                        const station = stationIdx !== -1 ? String(row[stationIdx] ?? "").trim() : "";
+                        if (!currentDate || !station || isMetricTotalLabel(station)) continue;
 
-            return "0.00%";
-        }
-
-        function buildReceiveTabRows() {
-            const receiveMap = new Map();
-            (rawArriveImportRows || []).forEach(row => {
-                if (!row) return;
-
-                // B列包含BAW的是station
-                const rawStation = Array.isArray(row) ? row[1] : getDeliveryRowValue(row, ["station", "hub", "网点", "目的地", "目的网点", "到件网点"], 1);
-                const stationStr = receiveClean(rawStation);
-                if (!stationStr.toUpperCase().includes("BAW")) {
-                    return; // Skip if B column does not contain BAW (or is non-BAW / header row)
-                }
-
-                // A列是日期
-                const rawDate = Array.isArray(row) ? row[0] : getDeliveryRowValue(row, ["date", "日期", "时间"], 0);
-                const d = (rawDate instanceof Date) ? rawDate : dateFrom(rawDate);
-                const dateKey = d ? toDateKey(d) : receiveClean(rawDate);
-
-                // D列是各station的receive number
-                const rawReceiveNum = Array.isArray(row) ? row[3] : getDeliveryRowValue(row, ["arrived total", "arrived", "received", "到件量", "接收量", "到件总数"], 3);
-                const received = receiveNum(rawReceiveNum);
-
-                const stationNorm = receiveNormalizeStationName(stationStr);
-                const key = `${dateKey}|${stationNorm}`;
-                receiveMap.set(key, (receiveMap.get(key) || 0) + received);
-            });
-
-            return [...receiveMap.entries()].map(([key, received]) => {
-                const [date, station] = key.split("|");
-                return {
-                    station,
-                    date,
-                    received: received || 0
-                };
-            }).sort((a, b) => 
-                a.date.localeCompare(b.date) || 
-                a.station.localeCompare(b.station, undefined, { numeric: true })
-            );
-        }
-
-        function buildDeliveryExportSheets() {
-            const rawRows = rawDeliveryImportRows || [];
-            const receiveRows = buildReceiveTabRows();
-            const receivedByHubDay = new Map();
-            const receivedByStationFallback = new Map();
-            const dcReceivedByDate = new Map();
-            let totalDcReceivedWithoutDate = 0;
-
-            receiveRows.forEach(row => {
-                const date = receiveClean(row.date);
-                const station = receiveNormalizeStationName(row.station);
-                const normKey = receiveNormalizeLookupKey(station);
-                const received = Number(row.received) || 0;
-                if (!station) return;
-
-                if (date) {
-                    receivedByHubDay.set(`${date}|${station}`, (receivedByHubDay.get(`${date}|${station}`) || 0) + received);
-                    receivedByHubDay.set(`${date}|${normKey}`, (receivedByHubDay.get(`${date}|${normKey}`) || 0) + received);
-                    dcReceivedByDate.set(date, (dcReceivedByDate.get(date) || 0) + received);
-                } else {
-                    receivedByStationFallback.set(station, (receivedByStationFallback.get(station) || 0) + received);
-                    receivedByStationFallback.set(normKey, (receivedByStationFallback.get(normKey) || 0) + received);
-                    totalDcReceivedWithoutDate += received;
-                }
-            });
-
-            const getHubReceivedVolume = (date, station) => {
-                const stationNorm = receiveNormalizeStationName(station);
-                const normKey = receiveNormalizeLookupKey(station);
-                if (receivedByHubDay.has(`${date}|${stationNorm}`)) {
-                    return receivedByHubDay.get(`${date}|${stationNorm}`);
-                }
-                if (receivedByHubDay.has(`${date}|${normKey}`)) {
-                    return receivedByHubDay.get(`${date}|${normKey}`);
-                }
-                if (totalDcReceivedWithoutDate > 0 && dcDayMap.size === 1) {
-                    if (receivedByStationFallback.has(stationNorm)) return receivedByStationFallback.get(stationNorm);
-                    if (receivedByStationFallback.has(normKey)) return receivedByStationFallback.get(normKey);
-                }
-                return 0;
-            };
-
-            const processRows = (filterFn) => {
-                const dispatch_hub_courier = [];
-                const hubDayMap = new Map();
-                const dcDayMap = new Map();
-
-                rawRows.forEach(row => {
-                    const dateValue = getDeliveryRowValue(row, ["date", "日期", "时间"], 0);
-                    if (!filterFn(dateValue)) return;
-
-                    const station = receiveNormalizeStationName(getDeliveryRowValue(row, ["station", "hub", "网点", "站点"], 1));
-                    if (!station) return;
-
-                    const d = (dateValue instanceof Date) ? dateValue : dateFrom(dateValue);
-                    const dateStr = d ? toDateKey(d) : receiveClean(dateValue);
-
-                    // Col C is Dispatcher (deleted). Col D is 派件员ID (courier)
-                    const courier = receiveClean(getDeliveryRowValue(row, ["user id", "driver id", "driverid", "courier id", "employee id", "派件员id", "派件员ID", "courier", "派件员"], 3));
-                    const dispatched = receiveNum(getDeliveryRowValue(row, ["delivery total", "dispatch total", "dispatched", "out wh", "派件量", "派件总数"], 4));
-                    const signed = receiveNum(getDeliveryRowValue(row, ["sign total", "signed", "delivered", "签收量", "已签收"], 5));
-                    const inWh = receiveNum(getDeliveryRowValue(row, ["left stock", "stock", "warehouse retained", "retained", "stranded packages", "stranded", "留仓量", "留仓", "在库"], 6));
-                    const problems = receiveNum(getDeliveryRowValue(row, ["problem shipment", "problem", "problems", "问题件", "异常件"], 7));
-                    const noSigned = receiveNum(getDeliveryRowValue(row, ["not signed", "nosigned", "未签收"], 8));
-                    const signedPct = dispatched > 0
-                        ? `${((signed / dispatched) * 100).toFixed(2)}%`
-                        : (getDeliverySuccessRate(row) !== "0.00%" ? getDeliverySuccessRate(row) : "0.00%");
-
-                    // 1. dispatch_hub_courier
-                    dispatch_hub_courier.push({
-                        station,
-                        date: dateStr,
-                        courier,
-                        Dispatched: dispatched,
-                        "Dispatch Signed": signed,
-                        "IN WH": inWh,
-                        Problems: problems,
-                        DispatchNoSigned: noSigned,
-                        "Dispatch Signed%": signedPct
-                    });
-
-                    // 2. Aggregate for dispatch_Hub_day%
-                    const hubKey = `${dateStr}|${station}`;
-                    if (!hubDayMap.has(hubKey)) {
-                        hubDayMap.set(hubKey, {
-                            station,
-                            date: dateStr,
-                            couriers: new Set(),
-                            signed: 0,
-                            dispatched: 0
+                        combinedRows.push({
+                            "AscanDate": currentDate,
+                            "station": station,
+                            "volume": volIdx !== -1 ? formatMetricVolume(row[volIdx]) : "",
+                            "24hSigned%": r24Idx !== -1 ? formatMetricPercent(row[r24Idx]) : "",
+                            "48hSigned%": r48Idx !== -1 ? formatMetricPercent(row[r48Idx]) : "",
+                            "72hSigned%": r72Idx !== -1 ? formatMetricPercent(row[r72Idx]) : ""
                         });
                     }
-                    const hubGroup = hubDayMap.get(hubKey);
-                    if (courier) hubGroup.couriers.add(courier);
-                    hubGroup.signed += signed;
-                    hubGroup.dispatched += dispatched;
-
-                    // 3. Aggregate for dispatch_DC_day%
-                    const dcKey = dateStr;
-                    if (!dcDayMap.has(dcKey)) {
-                        dcDayMap.set(dcKey, {
-                            date: dateStr,
-                            couriers: new Set(),
-                            signed: 0,
-                            dispatched: 0
-                        });
-                    }
-                    const dcGroup = dcDayMap.get(dcKey);
-                    if (courier) dcGroup.couriers.add(courier);
-                    dcGroup.signed += signed;
-                    dcGroup.dispatched += dispatched;
-                });
-
-                return { dispatch_hub_courier, hubDayMap, dcDayMap };
-            };
-
-            // First attempt: with German business days (excluding Sundays and holidays)
-            let { dispatch_hub_courier, hubDayMap, dcDayMap } = processRows(inReceiveDateRange);
-
-            // Fallback attempt: if business day filter filtered everything out, use any valid date
-            if (dispatch_hub_courier.length === 0 && rawRows.length > 0) {
-                const fallbackRes = processRows(val => {
-                    if (!val) return false;
-                    const d = (val instanceof Date) ? val : dateFrom(val);
-                    return d && !isNaN(d.getTime());
-                });
-                if (fallbackRes.dispatch_hub_courier.length > 0) {
-                    dispatch_hub_courier = fallbackRes.dispatch_hub_courier;
-                    hubDayMap = fallbackRes.hubDayMap;
-                    dcDayMap = fallbackRes.dcDayMap;
                 }
             }
 
-            // Collect all station names containing "BAW" from both tables
-            const bawStations = new Set();
-            rawRows.forEach(row => {
-                const station = receiveNormalizeStationName(getDeliveryRowValue(row, ["station", "hub", "网点", "站点"], 1));
-                if (station && station.toUpperCase().includes("BAW")) {
-                    bawStations.add(station);
-                }
-            });
-            receiveRows.forEach(row => {
-                const station = receiveNormalizeStationName(row.station);
-                if (station && station.toUpperCase().includes("BAW")) {
-                    bawStations.add(station);
-                }
-            });
+            // 2. Parse 州维度 Sheet (每天生成一行 STR)
+            if (stateSheet) {
+                const rawRows = XLSX.utils.sheet_to_json(stateSheet, { header: 1, defval: "" });
+                if (rawRows.length > 1) {
+                    const headersLower = rawRows[0].map(h => String(h).trim().toLowerCase());
+                    const dateIdx = findMetricColIdx(headersLower, ["揽件日期", "ascandate", "ascan date"]);
+                    const volIdx = findMetricColIdx(headersLower, ["派件量", "volume"]);
+                    const r24Idx = findMetricColIdx(headersLower, ["24h签收率", "24hsigned%"]);
+                    const r48Idx = findMetricColIdx(headersLower, ["48h签收率", "48hsigned%"]);
+                    const r72Idx = findMetricColIdx(headersLower, ["72h签收率", "72hsigned%"]);
 
-            // Ensure all dates from both tables are covered
-            const allActiveDates = new Set([...dcDayMap.keys()]);
-            receiveRows.forEach(row => {
-                if (row.date) allActiveDates.add(row.date);
-            });
+                    for (let i = 1; i < rawRows.length; i++) {
+                        const row = rawRows[i];
+                        if (!row || row.length === 0) continue;
 
-            // Populate dcDayMap and hubDayMap for active dates and BAW stations with zero values if missing
-            allActiveDates.forEach(date => {
-                if (!dcDayMap.has(date)) {
-                    dcDayMap.set(date, {
-                        date: date,
-                        couriers: new Set(),
-                        signed: 0,
-                        dispatched: 0
-                    });
-                }
-                bawStations.forEach(station => {
-                    const hubKey = `${date}|${station}`;
-                    if (!hubDayMap.has(hubKey)) {
-                        hubDayMap.set(hubKey, {
-                            station,
-                            date: date,
-                            couriers: new Set(),
-                            signed: 0,
-                            dispatched: 0
+                        const rawDate = dateIdx !== -1 ? row[dateIdx] : "";
+                        const currentDate = formatMetricDate(rawDate);
+                        if (!currentDate || isMetricTotalLabel(currentDate)) continue;
+
+                        combinedRows.push({
+                            "AscanDate": currentDate,
+                            "station": "STR",
+                            "volume": volIdx !== -1 ? formatMetricVolume(row[volIdx]) : "",
+                            "24hSigned%": r24Idx !== -1 ? formatMetricPercent(row[r24Idx]) : "",
+                            "48hSigned%": r48Idx !== -1 ? formatMetricPercent(row[r48Idx]) : "",
+                            "72hSigned%": r72Idx !== -1 ? formatMetricPercent(row[r72Idx]) : ""
                         });
                     }
-                });
-            });
-
-            // Format Sheet 2: dispatch_Hub_day%
-            const dispatch_Hub_day = [...hubDayMap.values()].map(group => {
-                const courierCount = group.couriers.size;
-                const signedPct = group.dispatched ? `${((group.signed / group.dispatched) * 100).toFixed(2)}%` : "0.00%";
-                const spr = courierCount ? Math.round(group.signed / courierCount) : 0;
-                const received = getHubReceivedVolume(group.date, group.station);
-
-                // Daily Signed% = IF(DispatchSigned/received>=DispatchSigned%,DispatchSigned%,DispatchSigned/received)
-                const dispatchSignedRatio = group.dispatched > 0 ? (group.signed / group.dispatched) : 0;
-                let dailyRatio = dispatchSignedRatio;
-                if (received > 0) {
-                    const receiveSignedRatio = group.signed / received;
-                    dailyRatio = receiveSignedRatio >= dispatchSignedRatio ? dispatchSignedRatio : receiveSignedRatio;
                 }
-                const dailySignedPct = `${(dailyRatio * 100).toFixed(2)}%`;
-
-                // No Dispatch = received - dispatched, 如果为负数直接填0
-                const rawNoDispatch = received - group.dispatched;
-                const noDispatch = rawNoDispatch < 0 ? 0 : rawNoDispatch;
-
-                return {
-                    station: group.station,
-                    date: group.date,
-                    received: received,
-                    Dispatched: group.dispatched,
-                    "courier number": courierCount,
-                    "Dispatch Signed": group.signed,
-                    "Dispatched signed%": signedPct,
-                    "Dispatched SPR": spr,
-                    "Daily Signed%": dailySignedPct,
-                    "No Dispatch": noDispatch
-                };
-            }).sort((a, b) =>
-                a.date.localeCompare(b.date) ||
-                a.station.localeCompare(b.station, undefined, { numeric: true })
-            );
-
-            // Daily sum of received volumes from the hubs in dispatch_Hub_day
-            const receivedSumByDay = new Map();
-            dispatch_Hub_day.forEach(row => {
-                receivedSumByDay.set(row.date, (receivedSumByDay.get(row.date) || 0) + row.received);
-            });
-
-            // Format Sheet 3: dispatch_DC_day%
-            // Rule: B列里包含BAW的全属于该DC, receive number=D列对应值的总和
-            const dispatch_DC_day = [...dcDayMap.values()].map(group => {
-                const courierCount = group.couriers.size;
-                const signedPct = group.dispatched ? `${((group.signed / group.dispatched) * 100).toFixed(2)}%` : "0.00%";
-                const spr = courierCount ? Math.round(group.signed / courierCount) : 0;
-
-                let dcReceived = 0;
-                if (dcReceivedByDate.has(group.date)) {
-                    dcReceived = dcReceivedByDate.get(group.date);
-                } else if (totalDcReceivedWithoutDate > 0 && dcDayMap.size === 1) {
-                    dcReceived = totalDcReceivedWithoutDate;
-                } else {
-                    dcReceived = receivedSumByDay.get(group.date) || 0;
-                }
-
-                return {
-                    date: group.date,
-                    received: dcReceived,
-                    Dispatched: group.dispatched,
-                    "courier number": courierCount,
-                    "Dispatch Signed": group.signed,
-                    "Dispatched signed%": signedPct,
-                    "Dispatched SPR": spr
-                };
-            }).sort((a, b) => a.date.localeCompare(b.date));
-
-            // Sort Sheet 1 as well
-            dispatch_hub_courier.sort((a, b) =>
-                a.date.localeCompare(b.date) ||
-                a.station.localeCompare(b.station, undefined, { numeric: true }) ||
-                a.courier.localeCompare(b.courier, undefined, { numeric: true })
-            );
-
-            return {
-                dispatch_hub_courier,
-                dispatch_Hub_day,
-                dispatch_DC_day
-            };
-        }
-
-        function exportDeliveryWorkbook() {
-            try {
-                if (!rawDeliveryImportRows || rawDeliveryImportRows.length === 0) {
-                    alert("请先在左侧上传 delivery import (HUB Delivery) 文件！\nPlease upload delivery import file first.");
-                    return;
-                }
-                const sheets = buildDeliveryExportSheets();
-                if (!sheets.dispatch_hub_courier.length && !sheets.dispatch_Hub_day.length) {
-                    alert("未找到可导出的有效派件数据，请检查上传的 delivery import 文件内容。\nNo delivery rows found to export.");
-                    return;
-                }
-                const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sheets.dispatch_hub_courier), "dispatch_hub_courier");
-                XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sheets.dispatch_Hub_day), "dispatch_Hub_day%");
-                XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sheets.dispatch_DC_day), "dispatch_DC_day%");
-                XLSX.writeFile(workbook, "delivery.xlsx");
-            } catch (error) {
-                console.error("Export delivery error:", error);
-                alert("导出 delivery 失败 (Export failed): " + error.message);
             }
+
+            if (combinedRows.length === 0) {
+                alert("未解析到有效数据，请检查 Sheet 内容与表头。");
+                resetMetricSignedByAscan();
+                return;
+            }
+
+            // Sort by AscanDate ascending; within same date, place STR after station rows
+            sortMetricRowsByDateAndStation(combinedRows, "AscanDate");
+
+            metricSignedByAscanData = combinedRows;
+            document.getElementById('status-metric-signedbyascan').textContent = `${metricSignedByAscanData.length} rows loaded`;
+            document.getElementById('btn-export-metric-signedbyascan').disabled = false;
+            switchTab('metricdata');
         }
 
-        // ==========================================
-        // STR HUB Warehousing & Add Problem Logic
-        // ==========================================
+        function resetMetricSignedByAscan() {
+            metricSignedByAscanData = [];
+            const inputEl = document.getElementById('file-metric-signedbyascan');
+            if (inputEl) inputEl.value = '';
+            const nameEl = document.getElementById('name-metric-signedbyascan');
+            if (nameEl) nameEl.textContent = 'No file chosen';
+            const statusEl = document.getElementById('status-metric-signedbyascan');
+            if (statusEl) statusEl.textContent = '';
+            const btnEl = document.getElementById('btn-export-metric-signedbyascan');
+            if (btnEl) btnEl.disabled = true;
+        }
 
-        function handleStrHubWarehousingFile(input) {
+        function exportMetricSignedByAscan() {
+            if (!metricSignedByAscanData || metricSignedByAscanData.length === 0) {
+                alert("No data available to export.");
+                return;
+            }
+
+            const ws = XLSX.utils.json_to_sheet(metricSignedByAscanData, {
+                header: ["AscanDate", "station", "volume", "24hSigned%", "48hSigned%", "72hSigned%"]
+            });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "SignedByAscan%");
+            XLSX.writeFile(wb, "SignedByAscan%.xlsx");
+        }
+
+        function sortMetricRowsByDateAndStation(rows, dateField) {
+            rows.sort((a, b) => {
+                if (a[dateField] !== b[dateField]) return a[dateField].localeCompare(b[dateField]);
+                if (a.station === "STR" && b.station !== "STR") return 1;
+                if (a.station !== "STR" && b.station === "STR") return -1;
+                return a.station.localeCompare(b.station);
+            });
+        }
+
+        function handleMetricDnrFile(input) {
             const file = input.files[0];
             if (!file) return;
 
-            document.getElementById('name-strhubwarehousing').textContent = file.name;
-            document.getElementById('status-strhubwarehousing').textContent = "Loading...";
+            document.getElementById('name-metric-dnr').textContent = file.name;
+            document.getElementById('status-metric-dnr').textContent = "Loading...";
 
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-                    processStrHubWarehousing(rawRows);
+                    const targetSheets = ["区域-区域", "网点-网点"];
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true, sheets: targetSheets });
+                    processMetricDnr(workbook);
                 } catch (error) {
-                    alert('Failed to parse STR HUB Warehousing file. Error: ' + error.message);
-                    resetStrHubWarehousing();
+                    alert('Failed to parse DNR% import file. Error: ' + error.message);
+                    resetMetricDnr();
                 }
             };
             reader.readAsArrayBuffer(file);
         }
 
-        function processStrHubWarehousing(rawRows) {
-            if (!rawRows || rawRows.length === 0) {
-                alert("The selected STR HUB Warehousing file is empty.");
-                resetStrHubWarehousing();
+        function processMetricDnr(workbook) {
+            const areaSheetName = "区域-区域";
+            const stationSheetName = "网点-网点";
+            const areaSheet = workbook.Sheets[areaSheetName];
+            const stationSheet = workbook.Sheets[stationSheetName];
+
+            if (!areaSheet && !stationSheet) {
+                alert(`未找到目标 Sheet："${areaSheetName}" 或 "${stationSheetName}"。`);
+                resetMetricDnr();
                 return;
             }
 
-            rawStrHubWarehousingRows = rawRows;
-            document.getElementById('status-strhubwarehousing').textContent = `${rawStrHubWarehousingRows.length - 1} records loaded`;
+            const combinedRows = [];
 
-            updateAddProblemClientOptions();
-            checkAddProblemBtns();
-            switchTab('addproblem');
+            // 1. Parse 网点-网点 Sheet
+            if (stationSheet) {
+                const rawRows = XLSX.utils.sheet_to_json(stationSheet, { header: 1, defval: "" });
+                if (rawRows.length > 1) {
+                    const headersLower = rawRows[0].map(h => String(h).trim().toLowerCase());
+                    const dateIdx = findMetricColIdx(headersLower, ["统计日期", "compliant date", "date"]);
+                    const stationIdx = findMetricColIdx(headersLower, ["网点名称", "station"]);
+                    const dnrIdx = findMetricColIdx(headersLower, ["签收未收到单量", "dnr"]);
+                    const signedIdx = findMetricColIdx(headersLower, ["签收单量", "signed"]);
+                    const dnrRateIdx = findMetricColIdx(headersLower, ["签收未收率", "dnr%"]);
+
+                    for (let i = 1; i < rawRows.length; i++) {
+                        const row = rawRows[i];
+                        if (!row || row.length === 0) continue;
+
+                        const currentDate = dateIdx !== -1 ? formatMetricDate(row[dateIdx]) : "";
+                        const station = stationIdx !== -1 ? String(row[stationIdx] ?? "").trim() : "";
+                        if (!currentDate || isMetricTotalLabel(currentDate) || !station || isMetricTotalLabel(station)) continue;
+
+                        combinedRows.push({
+                            "Compliant Date": currentDate,
+                            "station": station,
+                            "DNR": dnrIdx !== -1 ? formatMetricVolume(row[dnrIdx]) : "",
+                            "Signed": signedIdx !== -1 ? formatMetricVolume(row[signedIdx]) : "",
+                            "DNR%": dnrRateIdx !== -1 ? formatMetricPercent(row[dnrRateIdx]) : ""
+                        });
+                    }
+                }
+            }
+
+            // 2. Parse 区域-区域 Sheet (每日生成一行 STR)
+            if (areaSheet) {
+                const rawRows = XLSX.utils.sheet_to_json(areaSheet, { header: 1, defval: "" });
+                if (rawRows.length > 1) {
+                    const headersLower = rawRows[0].map(h => String(h).trim().toLowerCase());
+                    const dateIdx = findMetricColIdx(headersLower, ["统计日期", "compliant date", "date"]);
+                    const dnrIdx = findMetricColIdx(headersLower, ["签收未收到单量", "dnr"]);
+                    const signedIdx = findMetricColIdx(headersLower, ["签收单量", "signed"]);
+                    const dnrRateIdx = findMetricColIdx(headersLower, ["签收未收率", "dnr%"]);
+
+                    for (let i = 1; i < rawRows.length; i++) {
+                        const row = rawRows[i];
+                        if (!row || row.length === 0) continue;
+
+                        const currentDate = dateIdx !== -1 ? formatMetricDate(row[dateIdx]) : "";
+                        if (!currentDate || isMetricTotalLabel(currentDate)) continue;
+
+                        combinedRows.push({
+                            "Compliant Date": currentDate,
+                            "station": "STR",
+                            "DNR": dnrIdx !== -1 ? formatMetricVolume(row[dnrIdx]) : "",
+                            "Signed": signedIdx !== -1 ? formatMetricVolume(row[signedIdx]) : "",
+                            "DNR%": dnrRateIdx !== -1 ? formatMetricPercent(row[dnrRateIdx]) : ""
+                        });
+                    }
+                }
+            }
+
+            if (combinedRows.length === 0) {
+                alert("未解析到有效数据，请检查 Sheet 内容与表头。");
+                resetMetricDnr();
+                return;
+            }
+
+            sortMetricRowsByDateAndStation(combinedRows, "Compliant Date");
+            metricDnrData = combinedRows;
+            document.getElementById('status-metric-dnr').textContent = `${metricDnrData.length} rows loaded`;
+            document.getElementById('btn-export-metric-dnr').disabled = false;
+            switchTab('metricdata');
         }
 
-        function resetStrHubWarehousing() {
-            rawStrHubWarehousingRows = [];
-            const inputEl = document.getElementById('file-strhubwarehousing');
+        function resetMetricDnr() {
+            metricDnrData = [];
+            const inputEl = document.getElementById('file-metric-dnr');
             if (inputEl) inputEl.value = '';
-            const nameEl = document.getElementById('name-strhubwarehousing');
+            const nameEl = document.getElementById('name-metric-dnr');
             if (nameEl) nameEl.textContent = 'No file chosen';
-            const statusEl = document.getElementById('status-strhubwarehousing');
+            const statusEl = document.getElementById('status-metric-dnr');
             if (statusEl) statusEl.textContent = '';
-            checkAddProblemBtns();
+            const btnEl = document.getElementById('btn-export-metric-dnr');
+            if (btnEl) btnEl.disabled = true;
         }
 
-        function checkAddProblemBtns() {
-            const hasStrHub = (rawStrHubWarehousingRows && rawStrHubWarehousingRows.length > 0);
-            const hasScan = (rawScanRecordsRows && rawScanRecordsRows.length > 0);
-            const hasDeliveryTimes = (rawDeliveryTimesRows && rawDeliveryTimesRows.length > 0);
-
-            const btnGetProblem = document.getElementById('btn-export-to-get-problem');
-            if (btnGetProblem) {
-                btnGetProblem.disabled = !hasStrHub;
-            }
-
-            const btnAddProblem = document.getElementById('btn-export-to-add-problem');
-            if (btnAddProblem) {
-                btnAddProblem.disabled = !(hasStrHub && hasScan && hasDeliveryTimes);
-            }
-        }
-
-        function updateAddProblemClientOptions() {
-            const selectEl = document.getElementById('select-addproblem-client');
-            if (!selectEl) return;
-
-            const curVal = selectEl.value;
-            const globalClients = ["Temu", "FF", "SF", "TT", "Shein", "Others"];
-
-            selectEl.innerHTML = '<option value="">All (全部客户)</option>';
-            globalClients.forEach(client => {
-                const opt = document.createElement('option');
-                opt.value = client;
-                opt.textContent = client;
-                selectEl.appendChild(opt);
-            });
-
-            if (curVal && globalClients.includes(curVal)) {
-                selectEl.value = curVal;
-            }
-        }
-
-        function formatWarehouseTime(val) {
-            if (val === undefined || val === null) return '';
-            const date = getJSDate(val);
-            if (!date) return String(val).trim();
-            const year = date.getUTCFullYear();
-            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-            const day = String(date.getUTCDate()).padStart(2, '0');
-            const hh = String(date.getUTCHours()).padStart(2, '0');
-            const mm = String(date.getUTCMinutes()).padStart(2, '0');
-            const ss = String(date.getUTCSeconds()).padStart(2, '0');
-            if (hh === '00' && mm === '00' && ss === '00' && typeof val === 'string' && !val.includes(':')) {
-                return `${year}/${month}/${day}`;
-            }
-            return `${year}/${month}/${day} ${hh}:${mm}:${ss}`;
-        }
-
-        function isStuttgartHubStation(station) {
-            if (!station) return false;
-            const clean = String(station).trim().toLowerCase().replace(/\s+/g, ' ');
-            const noSpace = clean.replace(/[\s_]+/g, '');
-            return clean === "stuttgart hub" || noSpace === "stuttgarthub";
-        }
-
-        function getScanRecordsLatestScanMap() {
-            const map = {};
-            if (!rawScanRecordsRows || rawScanRecordsRows.length <= 1) return map;
-
-            const headers = rawScanRecordsRows[0].map(h => String(h).trim().toLowerCase());
-
-            // 1. Waybill column
-            const waybillHeaders = ["waybill", "运单号", "运单", "tracking number", "tracking", "单号"];
-            let waybillIdx = -1;
-            for (const wbh of waybillHeaders) {
-                waybillIdx = headers.findIndex(h => h === wbh || h.includes(wbh));
-                if (waybillIdx !== -1) break;
-            }
-            if (waybillIdx === -1) waybillIdx = 0;
-
-            // 2. Scanning Time column
-            const scanTimeHeaders = ["scanning time", "scan time", "扫描时间", "scan date", "time", "date", "时间"];
-            let scanTimeIdx = -1;
-            for (const sth of scanTimeHeaders) {
-                scanTimeIdx = headers.findIndex(h => h === sth || h.includes(sth));
-                if (scanTimeIdx !== -1) break;
-            }
-            if (scanTimeIdx === -1) scanTimeIdx = 5;
-
-            // 3. Scan Type column
-            const scanTypeHeaders = ["scan type", "scanning type", "last scan type", "latest scan type", "扫描类型", "操作类型"];
-            let scanTypeIdx = -1;
-            for (const sth of scanTypeHeaders) {
-                scanTypeIdx = headers.findIndex(h => h === sth || h.includes(sth));
-                if (scanTypeIdx !== -1) break;
-            }
-            if (scanTypeIdx === -1) scanTypeIdx = 4;
-
-            // 4. Scanning Site / Station column
-            const scanningSiteHeaders = [
-                "scanning site", "scanning_site", "scan site", "扫描站点", "扫描站", "站点",
-                "last scan station", "latest scanning point", "scanning point", "scan station",
-                "scanning dsp", "scan dsp", "dsp", "扫描点", "扫描网点", "网点"
-            ];
-            let scanningSiteIdx = -1;
-            for (const ssh of scanningSiteHeaders) {
-                scanningSiteIdx = headers.findIndex(h => h === ssh || h.includes(ssh));
-                if (scanningSiteIdx !== -1) break;
-            }
-            if (scanningSiteIdx === -1) scanningSiteIdx = 6;
-
-            const prevStationIdx = findPrevNextStopColIdx(headers);
-
-            // 5. Scanner number column (for problem scan exclusion filter)
-            const scannerNumberHeaders = ["scanner number", "scanner no", "扫描枪编号", "扫描枪", "扫描号"];
-            let scannerNumberIdx = -1;
-            for (const snh of scannerNumberHeaders) {
-                scannerNumberIdx = headers.findIndex(h => h === snh);
-                if (scannerNumberIdx !== -1) break;
-            }
-            if (scannerNumberIdx === -1) {
-                scannerNumberIdx = headers.findIndex(h => h.includes("scanner") || h.includes("扫码员") || h.includes("扫码人"));
-            }
-            if (scannerNumberIdx === -1) scannerNumberIdx = 24;
-
-            // 6. Dispatcher or receiver / Scanner for station backup checks
-            const dispRecHeaders = ["dispatcher or receiver", "dispatcher/receiver", "dispatcher or receiver name", "派送员或接收员", "收发员"];
-            let dispRecIdx = -1;
-            for (const drh of dispRecHeaders) {
-                dispRecIdx = headers.findIndex(h => h.includes(drh));
-                if (dispRecIdx !== -1) break;
-            }
-            const scannerHeaders = ["scanner", "扫码员", "扫码人"];
-            let scannerIdx = -1;
-            for (const sh of scannerHeaders) {
-                scannerIdx = headers.findIndex(h => h === sh);
-                if (scannerIdx !== -1) break;
-            }
-            if (scannerIdx === -1) scannerIdx = scannerNumberIdx;
-
-            const getScannerValue = (row) => {
-                if (dispRecIdx !== -1) {
-                    const rawDispRec = String(row[dispRecIdx] !== undefined ? row[dispRecIdx] : '').trim();
-                    if (rawDispRec !== '') return rawDispRec;
-                }
-                return String(row[scannerIdx] !== undefined ? row[scannerIdx] : '').trim();
-            };
-
-            const dataRows = rawScanRecordsRows.slice(1);
-            const waybillGroups = {};
-
-            for (let i = 0; i < dataRows.length; i++) {
-                const row = dataRows[i];
-                if (!row || row.length === 0) continue;
-
-                // Problem scan with scanner 02500088 or 02500029 filter
-                const st = String(row[scanTypeIdx] !== undefined ? row[scanTypeIdx] : '').trim();
-                const sn = String(row[scannerNumberIdx] !== undefined ? row[scannerNumberIdx] : '').trim();
-                if ((st.toLowerCase().includes("problem scan") || st.includes("问题")) && (sn === "02500088" || sn === "02500029")) {
-                    continue;
-                }
-
-                const waybill = String(row[waybillIdx] !== undefined ? row[waybillIdx] : (row[0] !== undefined ? row[0] : '')).trim();
-                if (waybill === '') continue;
-
-                const dateVal = (scanTimeIdx !== -1 && row[scanTimeIdx] !== undefined) ? row[scanTimeIdx] : row[5];
-                const date = getJSDate(dateVal);
-                if (!date) continue;
-
-                const cleanWb = waybill.toUpperCase();
-                if (!waybillGroups[cleanWb]) {
-                    waybillGroups[cleanWb] = [];
-                }
-                waybillGroups[cleanWb].push({
-                    date: date,
-                    rawTime: dateVal,
-                    row: row
-                });
-            }
-
-            for (const cleanWb in waybillGroups) {
-                const group = waybillGroups[cleanWb];
-                group.sort((a, b) => b.date - a.date);
-                const latestItem = group[0];
-
-                const lastScanType = String(latestItem.row[scanTypeIdx] !== undefined ? latestItem.row[scanTypeIdx] : '').trim();
-                let lastScanStation = String(latestItem.row[scanningSiteIdx] !== undefined ? latestItem.row[scanningSiteIdx] : '').trim();
-                if (!lastScanStation && latestItem.row[6] !== undefined) {
-                    lastScanStation = String(latestItem.row[6]).trim();
-                }
-                const scannerVal = getScannerValue(latestItem.row);
-                if (scannerVal.toLowerCase().includes("backup")) {
-                    lastScanStation = "BackUp";
-                }
-                const prevStationVal = String(latestItem.row[prevStationIdx] !== undefined ? latestItem.row[prevStationIdx] : (latestItem.row[7] !== undefined ? latestItem.row[7] : '')).trim();
-                if (isOutgoingScanType(lastScanType)) {
-                    lastScanStation = resolveOutgoingScanStation(lastScanType, prevStationVal, lastScanStation);
-                }
-
-                map[cleanWb] = {
-                    latestScanDate: formatWarehouseTime(latestItem.rawTime),
-                    latestScanDateObj: latestItem.date,
-                    latestScanType: lastScanType,
-                    latestScanStation: lastScanStation
-                };
-            }
-
-            return map;
-        }
-
-        function getParsedStrHubWarehousingRecords(selectedClient, requireStuttgartDsp = true) {
-            if (!rawStrHubWarehousingRows || rawStrHubWarehousingRows.length === 0) {
-                return [];
-            }
-
-            const cleaned = extractCleanRowsFromFile(rawStrHubWarehousingRows);
-            const headerRow = cleaned.header;
-            const dataRows = cleaned.data;
-            const headersLower = headerRow.map(h => String(h).trim().toLowerCase());
-
-            // 1. Waybill column
-            const waybillHeaders = ["waybill number", "waybill no", "waybill no.", "waybill", "tracking number", "tracking no", "运单号", "单号"];
-            let waybillColIdx = -1;
-            for (const wbh of waybillHeaders) {
-                waybillColIdx = headersLower.findIndex(h => h.includes(wbh));
-                if (waybillColIdx !== -1) break;
-            }
-            if (waybillColIdx === -1) waybillColIdx = 0;
-
-            // 2. warehouse time = Scanning Time column in STR HUB Warehousing
-            const scanTimeHeaders = [
-                "scanning time", "scan time", "扫描时间", "scanning_time", "scan date", "warehouse time", "warehousing time", "time", "date"
-            ];
-            let scanTimeColIdx = -1;
-            for (const sth of scanTimeHeaders) {
-                scanTimeColIdx = headersLower.findIndex(h => h === sth || h.includes(sth));
-                if (scanTimeColIdx !== -1) break;
-            }
-            if (scanTimeColIdx === -1) {
-                scanTimeColIdx = headersLower.findIndex(h => h.includes("time") || h.includes("时间") || h.includes("date") || h.includes("日期"));
-            }
-
-            // 3. warehouse station = Scanning DSP column in STR HUB Warehousing
-            const dspHeaders = [
-                "scanning dsp", "scanning_dsp", "scan dsp", "dsp", "scanning site", "scanning point", "scan station", "station", "site"
-            ];
-            let dspColIdx = -1;
-            for (const dh of dspHeaders) {
-                dspColIdx = headersLower.findIndex(h => h === dh || h.includes(dh));
-                if (dspColIdx !== -1) break;
-            }
-            if (dspColIdx === -1) {
-                dspColIdx = headersLower.findIndex(h => h.includes("dsp") || h.includes("station") || h.includes("site") || h.includes("网点"));
-            }
-
-            const clientIdx = findClientColIdx(headersLower);
-
-            const records = [];
-            for (let i = 0; i < dataRows.length; i++) {
-                const row = dataRows[i];
-                if (!row || row.length === 0) continue;
-
-                const waybill = String(row[waybillColIdx] !== undefined ? row[waybillColIdx] : '').trim();
-                if (!waybill) continue;
-
-                // 1) client 的取值优先取 Order source name（截取 '-' 前部分），否则按 waybill 全局规则兜底
-                const client = resolveClientValue(waybill, row, clientIdx);
-
-                // 再参与 client 筛选：若选择了某个 client，只包含该客户
-                if (selectedClient && selectedClient.trim() !== '') {
-                    if (String(client).trim().toUpperCase() !== String(selectedClient).trim().toUpperCase()) {
-                        continue;
-                    }
-                }
-
-                // 2) warehouse station = STR HUB Warehousing 表里 Scanning DSP
-                const warehouseStation = dspColIdx !== -1 ? String(row[dspColIdx] !== undefined ? row[dspColIdx] : '').trim() : '';
-
-                // 筛选条件：Scanning DSP = "Stuttgart HUB" (仅在 requireStuttgartDsp 为 true 时过滤，如 exportToGetProblem)
-                if (requireStuttgartDsp) {
-                    if (!isStuttgartHubStation(warehouseStation)) {
-                        continue;
-                    }
-                }
-
-                // warehouse time = STR HUB Warehousing 表里 Scanning Time
-                const rawScanTime = scanTimeColIdx !== -1 ? row[scanTimeColIdx] : '';
-                const warehouseTime = formatWarehouseTime(rawScanTime);
-
-                records.push({
-                    waybill: waybill,
-                    client: client,
-                    warehouseTime: warehouseTime,
-                    warehouseStation: warehouseStation,
-                    rawRow: row
-                });
-            }
-
-            return records;
-        }
-
-        function exportToGetProblem() {
-            if (!rawStrHubWarehousingRows || rawStrHubWarehousingRows.length === 0) {
-                alert("Please upload STR HUB Warehousing file first.");
+        function exportMetricDnr() {
+            if (!metricDnrData || metricDnrData.length === 0) {
+                alert("No data available to export.");
                 return;
             }
 
-            const selectEl = document.getElementById('select-addproblem-client');
-            const selectedClient = selectEl ? selectEl.value : "";
-
-            const records = getParsedStrHubWarehousingRecords(selectedClient, true);
-            if (records.length === 0) {
-                alert("No records found in STR HUB Warehousing matching the selected client and Scanning DSP='Stuttgart HUB' criteria.");
-                return;
-            }
-
-            const exportRows = records.map(r => ({
-                "waybill": r.waybill,
-                "client": r.client,
-                "warehouse Time": r.warehouseTime,
-                "warehouse station": r.warehouseStation
-            }));
-
-            const ws = XLSX.utils.json_to_sheet(exportRows, {
-                header: ["waybill", "client", "warehouse Time", "warehouse station"]
+            const ws = XLSX.utils.json_to_sheet(metricDnrData, {
+                header: ["Compliant Date", "station", "DNR", "Signed", "DNR%"]
             });
-
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "GetProblem");
-            XLSX.writeFile(wb, "GetProblem.xlsx");
+            XLSX.utils.book_append_sheet(wb, ws, "DNR%");
+            XLSX.writeFile(wb, "DNR%.xlsx");
         }
-
-        function exportToAddProblem() {
-            if (!rawStrHubWarehousingRows || rawStrHubWarehousingRows.length === 0) {
-                alert("Please upload STR HUB Warehousing file first.");
-                return;
-            }
-            if (!rawScanRecordsRows || rawScanRecordsRows.length === 0) {
-                alert("Please upload Scan records file first.");
-                return;
-            }
-            if (!rawDeliveryTimesRows || rawDeliveryTimesRows.length === 0) {
-                alert("Please upload Delivery times file first.");
-                return;
-            }
-
-            const selectEl = document.getElementById('select-addproblem-client');
-            const selectedClient = selectEl ? selectEl.value : "";
-
-            // 1. STR HUB Warehousing 经过 client 筛选 (不强制要求原表的 Scanning DSP 必须是 Stuttgart HUB，以 Scan record 的 latest scan station 为准)
-            const records = getParsedStrHubWarehousingRecords(selectedClient, false);
-            if (records.length === 0) {
-                alert("No records found in STR HUB Warehousing matching the selected client.");
-                return;
-            }
-
-            // 2. Scan record 处理: 提取每个运单的 latest scan
-            const scanLatestMap = getScanRecordsLatestScanMap();
-
-            // 3. Delivery times 映射
-            const deliveryTimesMap = getDeliveryTimesMap();
-
-            const exportRows = [];
-            const seenWaybills = new Set();
-
-            for (let i = 0; i < records.length; i++) {
-                const r = records[i];
-                const wbKey = r.waybill.toUpperCase().trim();
-
-                // 运单去重
-                if (seenWaybills.has(wbKey)) continue;
-                seenWaybills.add(wbKey);
-
-                // 检查 Scan record 中是否有记录，且 latest scan station 必须为 "Stuttgart HUB"
-                const scanInfo = scanLatestMap[wbKey];
-                if (!scanInfo) {
-                    continue; // 无扫描记录，排除
-                }
-
-                if (!isStuttgartHubStation(scanInfo.latestScanStation)) {
-                    continue; // 最新扫描站点不是 Stuttgart HUB，排除
-                }
-
-                // 关联 Delivery times
-                const delivInfo = deliveryTimesMap[wbKey] || deliveryTimesMap[r.waybill] || {};
-                const deliveryCount = (delivInfo.deliveryCount !== undefined && delivInfo.deliveryCount !== null) ? delivInfo.deliveryCount : "";
-
-                let issueType = "";
-                if (delivInfo.latestIssueType !== undefined && delivInfo.latestIssueType !== null) {
-                    issueType = String(delivInfo.latestIssueType).trim();
-                } else if (delivInfo.lastProblemReason !== undefined && delivInfo.lastProblemReason !== null) {
-                    issueType = String(delivInfo.lastProblemReason).trim();
-                }
-
-                // add 判定逻辑：Latest issue type 无值或者包含 "delivery failed"（忽略大小写），则为 "yes"，否则为 "no"
-                const issueTypeLower = issueType.toLowerCase();
-                let add = "no";
-                if (!issueType || issueTypeLower.includes("delivery failed")) {
-                    add = "yes";
-                }
-
-                // 选项 A：仅保留符合规则的行，只导出 add == 'yes' 的包裹
-                if (add !== "yes") {
-                    continue;
-                }
-
-                // 导出表格列（字段）:
-                // waybill, client, latest scan date, latest scan type, latest scan station, warehouse Time, Delivery count, Latest issue type, add
-                exportRows.push({
-                    "waybill": r.waybill,
-                    "client": r.client,
-                    "latest scan date": scanInfo.latestScanDate,
-                    "latest scan type": scanInfo.latestScanType,
-                    "latest scan station": scanInfo.latestScanStation,
-                    "warehouse Time": r.warehouseTime,
-                    "Delivery count": deliveryCount,
-                    "Latest issue type": issueType,
-                    "add": add
-                });
-            }
-
-            if (exportRows.length === 0) {
-                alert("No records found matching the criteria (latest scan station='Stuttgart HUB' and add='yes').");
-                return;
-            }
-
-            const ws = XLSX.utils.json_to_sheet(exportRows, {
-                header: [
-                    "waybill",
-                    "client",
-                    "latest scan date",
-                    "latest scan type",
-                    "latest scan station",
-                    "warehouse Time",
-                    "Delivery count",
-                    "Latest issue type",
-                    "add"
-                ]
-            });
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "AddProblem");
-            XLSX.writeFile(wb, "AddProblem.xlsx");
-        }
-
     </script>
 </body>
 </html>
