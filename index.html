@@ -783,7 +783,7 @@
                             <ul>
                                 <li><strong>单 Sheet / 超大文件（&gt;100M）极速流式筛除</strong>：中文表含 3 个 Sheet，解析时直接锁定 Sheet 2 <code>"组件1"</code> 并跳过其余 Sheet；若上传文件大于 100MB，优先采用原生流式解压逐行极速筛除（不将整表载入内存），仅保留命中记录后再执行后续全部业务逻辑处理。</li>
                                 <li><strong>前置过滤与分流（STRPending / OtherPending）</strong>：排除 <code>最新扫描类型 = "快件签收"</code> 及 <code>最新问题件原因</code> 包含 <code>"lost"</code> 的记录；按 <code>区域name</code>（是否等于 <code>"STUTTGART"</code>）、<code>MID(三段码,5,3)</code>（是否等于 <code>"BAW"</code> 或空值时 <code>Left(三段码,3) = "700"</code>）及 <code>最新扫描机构名称</code> 分流：<code>MID(三段码,5,3) = "BAW"</code>（或 <code>区域name = "STUTTGART"</code> 且 <code>MID(三段码,5,3) = ""</code> 且 <code>Left(三段码,3) = "700"</code>）且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code>（或 PUDO）进入 <code>STRPending</code>（原 Pending 逻辑）；<strong>当 <code>区域name = "STUTTGART"</code> 且满足上述 STR 三段码条件、<code>最新扫描机构名称</code> 不含 <code>"BAW"</code>/<code>"ST"</code>/<code>"YOYI"</code> 时，若同时满足 <code>last scan type = "Outgoing Scan"</code>（含中文 <code>装车发件</code>）且 <code>last scan station</code>（<code>最新扫描机构名称</code>）包含 <code>"FRA"</code>（不区分大小写），同样直接进入 <code>STRPending</code></strong>；其余满足 <code>区域name = "STUTTGART"</code> 且 <code>最新扫描机构名称</code> 含 <code>"BAW"</code>/<code>"ST"</code>，或上述 STR 条件但未命中 <code>STRPending</code> 的跨区件，按 <code>now - 最新扫描时间</code>（<code>&le;36h</code>、<code>36h~120h</code>、<code>&gt;120h</code>）写入对应 <code>Remark</code> 并进入 <code>OtherPending</code>（<code>Wrongly Sort,Returned</code> 与 <code>区域name &lt;&gt; "STUTTGART"</code> 且 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code> 剔除）。</li>
-                                <li><strong>字段与状态映射</strong>：按字段名动态取值（忽略列顺序），映射为：<code>运单号 &rarr; Waybill Number</code>、<code>揽收时间 &rarr; First center scanning time / Pickup time</code>、<code>派件网点名称 &rarr; Delivery outlet</code>、<code>right(三段码, 3) &rarr; Third Code (postcode)</code>、<code>最新扫描机构名称 &rarr; Latest scanning point</code>、<code>最新扫描类型 &rarr; Latest scan type</code>（卸车到件/20&rarr;<code>loaded</code>，派件扫描&rarr;<code>Out of warehouse scan</code>，留仓件入仓&rarr;<code>Warehousing</code>，装车发件&rarr;<code>Outgoing Scan</code>，问题件扫描&rarr;<code>Problem scan</code>，10&rarr;<code>Parcel Pickup</code>，220&rarr;<code>Scan Inbound parcel</code>，30&rarr;<code>Package scan</code>，501&rarr;<code>Loading scan</code>）、<code>最新扫描时间</code>（若<code>接收时间</code>不为空，取<code>最新扫描时间</code>与<code>接收时间</code>中较新者；英文表无此列则直接取 <code>Latest scan time</code>）、<code>派件时间 &rarr; Dispatch time</code>、<code>派件业务员编号 &rarr; Delivery clerk number</code>、<code>派件业务员 &rarr; Delivery employee</code>、<code>订单来源 &rarr; Order source name (client)</code>、<code>最新问题件原因 &rarr; Latest problem reason</code>；默认 <code>Sign for identification = "Undelivered"</code>、<code>退件标识 = "未退件"</code>。</li>
+                                <li><strong>字段与状态映射</strong>：按字段名动态取值（忽略列顺序），映射为：<code>运单号 &rarr; Waybill Number</code>、<code>揽收时间 &rarr; First center scanning time / Pickup time</code>、<code>派件网点名称 &rarr; Delivery outlet</code>、<code>right(三段码, 3) &rarr; Third Code (postcode)</code>、<code>最新扫描机构名称 &rarr; Latest scanning point</code>、<code>最新扫描类型 &rarr; Latest scan type</code>（卸车到件/20&rarr;<code>loaded</code>，派件扫描&rarr;<code>Out of warehouse scan</code>，留仓件入仓&rarr;<code>Warehousing</code>，装车发件&rarr;<code>Outgoing Scan</code>，问题件扫描&rarr;<code>Problem scan</code>，10&rarr;<code>Parcel Pickup</code>，220&rarr;<code>Scan Inbound parcel</code>，30&rarr;<code>Package scan</code>，501&rarr;<code>Loading scan</code>）、<code>最新扫描时间</code>（若<code>接收时间</code>不为空，取<code>最新扫描时间</code>与<code>接收时间</code>中较新者；英文表无此列则直接取 <code>Latest scan time</code>）、<code>派件时间 &rarr; Dispatch time</code>、<code>派件业务员编号 &rarr; Delivery clerk number</code>、<code>派件业务员 &rarr; Delivery employee</code>、<code>订单来源 &rarr; Order source name (client)</code>、<code>最新问题件原因 &rarr; Latest problem reason</code>、<code>建包号 &rarr; Package</code>、<code>建包网点编码 &rarr; PackHub</code>、<code>建包来源 &rarr; PackScanner</code>（<code>自动分拣设备 &rarr; Sorter</code>，<code>内场APP &rarr; Manual</code>，其余保留原值）；默认 <code>Sign for identification = "Undelivered"</code>、<code>退件标识 = "未退件"</code>。</li>
                                 <li><strong>参与计算范围</strong>：支持单独上传或与英文版合并计算，参与 <code>export Pending</code>、<code>export to get driver</code>、<code>export Final Pending</code> 及 <code>export PUDO</code> 的计算。</li>
                             </ul>
                         </li>
@@ -828,13 +828,13 @@
                                 <li>Maps <code>Station</code>: if latest scan type is <code>"Shipping HUB"</code> or <code>"Outgoing Scan"</code> &rarr; <code>Delivery outlet</code>; else &rarr; <code>Latest scanning point</code> (with STUTTGART/DE-HQ fallback to Delivery outlet). <strong>Only records whose mapped <code>station</code> contains <code>"BAW"</code> are kept across all sheets.</strong></li>
                                 <li>Exports as <code>Pending.xlsx</code> with three sheets:
                                     <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
-                                        <li><strong>Sheet 1 (<code>STRPending</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>Return</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 统一按 <code>AscanDate + 10</code> 计算并全部显示（格式为 <code>mm/dd/yyyy</code>，与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
+                                        <li><strong>Sheet 1 (<code>STRPending</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>Return</code>, <code>Package</code>, <code>PackHub</code>, <code>PackScanner</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending; 仅当 <code>last scan type = "loaded"</code> 时 <code>Package</code>、<code>PackHub</code>、<code>PackScanner</code> 才有值，否则留空). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 统一按 <code>AscanDate + 10</code> 计算并全部显示（格式为 <code>mm/dd/yyyy</code>，与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
                                         <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>STRPending</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
                                         <li><strong>Sheet 3 (<code>OtherPending</code>)</strong>: 将 <code>station</code> 列重命名为 <code>Region</code>（其余表头与 <code>STRPending</code> 一致），用于导出中文版未签收表中分流出的跨区异常件：当 <code>MID(三段码,5,3) = "BAW"</code> 时 <code>Region</code> 保留原 <code>派件网点名称</code>；当 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code>（含空值/空格）时按 <code>left(三段码,3)</code> 映射大区（<code>100&rarr;Frankfurt</code>、<code>200&rarr;Dusseldorf</code>、<code>300/400&rarr;Hannover</code>、<code>500&rarr;Berlin</code>、<code>600&rarr;Munich</code>、<code>700&rarr;Stuttgart</code>，未命中则显示原 <code>left(三段码,3)</code>）；<code>last scan station</code> 取 <code>最新扫描机构名称</code>，<code>Remark</code> 按 36h/120h 规则标记，按 <code>AscanDate</code> 升序排列。</li>
                                     </ul>
                                 </li>
                                 <li><strong>export to get driver</strong>: 从 <code>Pending.xlsx</code>（<code>detail</code>）数据池中筛选<strong>仅归属为 <code>DA</code></strong>（<code>"Out of warehouse scan"</code> / <code>"Problem scan"</code> / <code>"Receive Scan"</code>）、<code>Remark = "DA Return"</code> <strong>且 <code>DriverID</code> 为空</strong>的包裹，导出 <code>Get_Driver.xlsx</code>（5 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>）；若符合条件的数据为 0 条则不反应；若实际条数 <code>&lt; 210</code>，则从当前 <code>Pending (detail)</code> 剩余运单中随机抽取补充至 210 条（<code>Final Pending</code> 仍仅对实际符合 <code>get driver</code> 条件的运单关联 <code>Scan records</code>）。</li>
-                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>STRPending</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>，包含两个 Sheet：<strong>Sheet 1 (<code>STRPending</code>)</strong>（14 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>Return</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；<code>DeadLine</code> 统一按 <code>AscanDate + 10</code> 计算并全部显示 <code>mm/dd/yyyy</code>）与 <strong>Sheet 2 (<code>OtherPending</code>)</strong>（与 <code>Pending.xlsx</code> 的 <code>OtherPending</code> Sheet 保持一致）。</li>
+                                <li><strong>export Final Pending</strong>: 基于 <code>Pending.xlsx</code> 全部 <code>STRPending</code> 包裹，仅对归属为 <code>DA</code> 且 <code>Remark = "DA Return"</code>、<code>DriverID</code> 为空的运单关联 <strong>Scan records</strong>（scan query）更新 <code>last scan date</code>、<code>last scan type</code>、重算 <code>Remark</code> 并将提取到的司机填充至 <code>DriverID</code>（若更新后状态为 <code>Parcel Signed</code> 则不再标 <code>DA Return</code>；已有 <code>DriverID</code> 或非 DA 归属则保留原值；若均已有 <code>DriverID</code> 则无需上传 Scan records 可直接导出），导出 <code>Final_Pending.xlsx</code>，包含两个 Sheet：<strong>Sheet 1 (<code>STRPending</code>)</strong>（17 列：<code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>Client</code>, <code>NoUpdate</code>, <code>3rdCode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>Return</code>, <code>Package</code>, <code>PackHub</code>, <code>PackScanner</code>, <code>DeadLine</code>，其中 <code>NoUpdate = now - last scan time (days)</code> 向下取整；<code>Problem</code> 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值；仅当最终 <code>last scan type = "loaded"</code> 时 <code>Package</code>、<code>PackHub</code>、<code>PackScanner</code> 才有值；<code>DeadLine</code> 统一按 <code>AscanDate + 10</code> 计算并全部显示 <code>mm/dd/yyyy</code>）与 <strong>Sheet 2 (<code>OtherPending</code>)</strong>（与 <code>Pending.xlsx</code> 的 <code>OtherPending</code> Sheet 保持一致）。</li>
                             </ul>
                         </li>
                         <li><strong>export PUDO</strong>:
@@ -4749,8 +4749,30 @@
             "Receive Driver ID",
             "Dispatch time",
             "Delivery employee",
-            "Delivery count"
+            "Delivery count",
+            "Package",
+            "PackHub",
+            "PackScanner"
         ];
+
+        function mapZhPackScanner(val) {
+            const raw = String(val === undefined || val === null ? '' : val).trim();
+            if (!raw) return '';
+            if (raw === '自动分拣设备') return 'Sorter';
+            if (raw.toUpperCase() === '内场APP') return 'Manual';
+            return raw;
+        }
+
+        function resolveLoadedPackageFields(lastScanType, packageNo, packHub, packScanner) {
+            if (String(lastScanType === undefined || lastScanType === null ? '' : lastScanType).trim().toLowerCase() !== 'loaded') {
+                return { packageNo: '', packHub: '', packScanner: '' };
+            }
+            return {
+                packageNo: String(packageNo === undefined || packageNo === null ? '' : packageNo).trim(),
+                packHub: String(packHub === undefined || packHub === null ? '' : packHub).trim(),
+                packScanner: mapZhPackScanner(packScanner)
+            };
+        }
 
         function resolveZhLatestScanTime(lastScanRaw, receiveRaw) {
             const receiveDate = getJSDate(receiveRaw);
@@ -5169,7 +5191,10 @@
                 iReceiveDriverId: idx("接收业务员编号"),
                 iDispatchTime: idx("派件时间"),
                 iDeliveryEmployee: idx("派件业务员"),
-                iDeliveryCount: idx("派件次数") !== -1 ? idx("派件次数") : idx("派送次数")
+                iDeliveryCount: idx("派件次数") !== -1 ? idx("派件次数") : idx("派送次数"),
+                iPackage: idx("建包号"),
+                iPackHub: idx("建包网点编码"),
+                iPackScanner: idx("建包来源")
             };
             const missing = [];
             [["运单号", cols.iWaybill], ["揽收时间", cols.iAscan], ["区域name", cols.iRegion], ["派件网点名称", cols.iOutlet], ["三段码", cols.iZip],
@@ -5251,7 +5276,7 @@
             return null;
         }
 
-        function buildZhStandardRow(waybill, ascanVal, outlet, zipRaw, pointVal, rawType, lastTimeVal, receiveTimeVal, retRawVal, orderSourceVal, problemReasonVal, dispatchDriverIdVal, receiveDriverIdVal, dispatchTimeVal, deliveryEmployeeVal, deliveryCountVal, classification) {
+        function buildZhStandardRow(waybill, ascanVal, outlet, zipRaw, pointVal, rawType, lastTimeVal, receiveTimeVal, retRawVal, orderSourceVal, problemReasonVal, dispatchDriverIdVal, receiveDriverIdVal, dispatchTimeVal, deliveryEmployeeVal, deliveryCountVal, packageVal, packHubVal, packScannerVal, classification) {
             const problemReason = String(problemReasonVal === undefined || problemReasonVal === null ? '' : problemReasonVal).trim();
             if (problemReason.toLowerCase().includes("lost")) return null;
 
@@ -5264,6 +5289,9 @@
             const dispatchDriverId = String(dispatchDriverIdVal === undefined || dispatchDriverIdVal === null ? '' : dispatchDriverIdVal).trim();
             const receiveDriverId = String(receiveDriverIdVal === undefined || receiveDriverIdVal === null ? '' : receiveDriverIdVal).trim();
             const deliveryEmployee = String(deliveryEmployeeVal === undefined || deliveryEmployeeVal === null ? '' : deliveryEmployeeVal).trim();
+            const packageNo = String(packageVal === undefined || packageVal === null ? '' : packageVal).trim();
+            const packHub = String(packHubVal === undefined || packHubVal === null ? '' : packHubVal).trim();
+            const packScanner = mapZhPackScanner(packScannerVal);
             const resolvedLastTime = resolveZhLatestScanTime(lastTimeVal, receiveTimeVal);
 
             const nr = [
@@ -5282,7 +5310,10 @@
                 receiveDriverId,
                 dispatchTimeVal === undefined || dispatchTimeVal === null ? '' : dispatchTimeVal,
                 deliveryEmployee,
-                deliveryCountVal === undefined || deliveryCountVal === null ? '' : deliveryCountVal
+                deliveryCountVal === undefined || deliveryCountVal === null ? '' : deliveryCountVal,
+                packageNo,
+                packHub,
+                packScanner
             ];
             nr._skipSignedMetrics = true;
             if (classification) {
@@ -5384,11 +5415,12 @@
             let headerScanCount = 0;
             let cols = null;
             let maxNeededCol = -1;
-            // Slot mapping for the 17 columns we care about:
+            // Slot mapping for the 20 columns we care about:
             // 0:region, 1:type, 2:outlet, 3:point, 4:waybill, 5:ascan, 6:zip,
             // 7:return, 8:lastTime, 9:receiveTime, 10:orderSource, 11:problemReason,
-            // 12:dispatchDriverId, 13:receiveDriverId, 14:dispatchTime, 15:deliveryEmployee, 16:deliveryCount
-            const SLOT_COUNT = 17;
+            // 12:dispatchDriverId, 13:receiveDriverId, 14:dispatchTime, 15:deliveryEmployee, 16:deliveryCount,
+            // 17:packageNo, 18:packHub, 19:packScanner
+            const SLOT_COUNT = 20;
             let colToSlot = null; // Int8Array(maxNeededCol + 1), -1 if unused
             const slotValType = new Int8Array(SLOT_COUNT); // 0=empty, 1=ss, 2=num, 3=str, 4=inlineStr, 5=bool
             const slotSsIdx = new Int32Array(SLOT_COUNT);
@@ -5569,7 +5601,8 @@
                             cols.iRegion, cols.iType, cols.iOutlet, cols.iPoint, cols.iWaybill,
                             cols.iAscan, cols.iZip, cols.iReturn, cols.iLastTime, cols.iReceiveTime,
                             cols.iOrderSource, cols.iProblemReason, cols.iDispatchDriverId, cols.iReceiveDriverId,
-                            cols.iDispatchTime, cols.iDeliveryEmployee, cols.iDeliveryCount
+                            cols.iDispatchTime, cols.iDeliveryEmployee, cols.iDeliveryCount,
+                            cols.iPackage, cols.iPackHub, cols.iPackScanner
                         ];
                         maxNeededCol = -1;
                         for (let k = 0; k < colList.length; k++) {
@@ -5725,6 +5758,9 @@
                     materializeSlotValue(rowInner, 14),
                     materializeSlotValue(rowInner, 15),
                     materializeSlotValue(rowInner, 16),
+                    materializeSlotValue(rowInner, 17),
+                    materializeSlotValue(rowInner, 18),
+                    materializeSlotValue(rowInner, 19),
                     classification
                 );
                 if (stdRow) out.push(stdRow);
@@ -5928,6 +5964,9 @@
                     cols.iDispatchTime !== -1 ? (fields[cols.iDispatchTime] || '') : '',
                     cols.iDeliveryEmployee !== -1 ? (fields[cols.iDeliveryEmployee] || '') : '',
                     cols.iDeliveryCount !== -1 ? (fields[cols.iDeliveryCount] || '') : '',
+                    cols.iPackage !== -1 ? (fields[cols.iPackage] || '') : '',
+                    cols.iPackHub !== -1 ? (fields[cols.iPackHub] || '') : '',
+                    cols.iPackScanner !== -1 ? (fields[cols.iPackScanner] || '') : '',
                     classification
                 );
                 if (stdRow) out.push(stdRow);
@@ -6163,6 +6202,9 @@
             const colDispatchTime = cols.iDispatchTime !== -1 ? colLetters[cols.iDispatchTime] : null;
             const colDeliveryEmployee = cols.iDeliveryEmployee !== -1 ? colLetters[cols.iDeliveryEmployee] : null;
             const colDeliveryCount = cols.iDeliveryCount !== -1 ? colLetters[cols.iDeliveryCount] : null;
+            const colPackage = cols.iPackage !== -1 ? colLetters[cols.iPackage] : null;
+            const colPackHub = cols.iPackHub !== -1 ? colLetters[cols.iPackHub] : null;
+            const colPackScanner = cols.iPackScanner !== -1 ? colLetters[cols.iPackScanner] : null;
 
             const getCellVal = (colLetter, rowNum) => {
                 if (!colLetter) return '';
@@ -6221,6 +6263,9 @@
                     getCellVal(colDispatchTime, rowNum),
                     getCellVal(colDeliveryEmployee, rowNum),
                     getCellVal(colDeliveryCount, rowNum),
+                    getCellVal(colPackage, rowNum),
+                    getCellVal(colPackHub, rowNum),
+                    getCellVal(colPackScanner, rowNum),
                     classification
                 );
                 if (stdRow) out.push(stdRow);
@@ -6373,6 +6418,9 @@
                     driverId: driverIdVal,
                     lastProblem: rawProblemReason,
                     deliveryCount: deliveryCountVal,
+                    packageNo: String(r[16] !== undefined && r[16] !== null ? r[16] : '').trim(),
+                    packHub: String(r[17] !== undefined && r[17] !== null ? r[17] : '').trim(),
+                    packScanner: String(r[18] !== undefined && r[18] !== null ? r[18] : '').trim(),
                     deadlineDate: deadlineDate,
                     isScanInbound: isScanInbound
                 });
@@ -6437,7 +6485,10 @@
                         ensureCol(find(h => h === "receive driver id" || h === "接收业务员编号"), "Receive Driver ID"),
                         ensureCol(find(h => h === "dispatch time" || h === "派件时间"), "Dispatch time"),
                         ensureCol(find(h => h === "delivery employee" || h === "派件业务员"), "Delivery employee"),
-                        ensureCol(find(h => h === "delivery count" || h === "delivery times" || h === "派件次数" || h === "派送次数"), "Delivery count")
+                        ensureCol(find(h => h === "delivery count" || h === "delivery times" || h === "派件次数" || h === "派送次数"), "Delivery count"),
+                        ensureCol(find(h => h === "package" || h === "建包号"), "Package"),
+                        ensureCol(find(h => h === "packhub" || h === "建包网点编码"), "PackHub"),
+                        ensureCol(find(h => h === "packscanner" || h === "建包来源"), "PackScanner")
                     ];
                     zhStrRows.forEach(r => {
                         const nr = new Array(combinedHeader.length).fill("");
@@ -6514,6 +6565,9 @@
             const dispatchDriverIdIdx = headers.findIndex(h => h === "delivery clerk number" || h === "dispatch driver id" || h === "派件业务员编号");
             const receiveDriverIdIdx = headers.findIndex(h => h === "receive driver id" || h === "接收业务员编号");
             const deliveryCountIdx = headers.findIndex(h => h === "delivery count" || h === "delivery times" || h === "派件次数" || h === "派送次数");
+            const packageIdx = headers.findIndex(h => h === "package" || h === "建包号");
+            const packHubIdx = headers.findIndex(h => h === "packhub" || h === "建包网点编码");
+            const packScannerIdx = headers.findIndex(h => h === "packscanner" || h === "建包来源");
             const clientIdx = findClientColIdx(headers);
 
             const waybillHeaders = ["waybill number", "waybill no", "waybill no.", "waybill", "tracking number", "tracking no", "tracking no.", "tracking", "运单号", "单号"];
@@ -6795,6 +6849,9 @@
                             sla: sla,
                             lastProblem: rawProblemReason,
                             deliveryCount: deliveryCountIdx !== -1 ? parseDeliveryCountNumber(row[deliveryCountIdx]) : 0,
+                            packageNo: packageIdx !== -1 && row[packageIdx] !== undefined && row[packageIdx] !== null ? String(row[packageIdx]).trim() : "",
+                            packHub: packHubIdx !== -1 && row[packHubIdx] !== undefined && row[packHubIdx] !== null ? String(row[packHubIdx]).trim() : "",
+                            packScanner: packScannerIdx !== -1 && row[packScannerIdx] !== undefined && row[packScannerIdx] !== null ? String(row[packScannerIdx]).trim() : "",
                             willLostDeadlineDate: willLostDeadlineDate,
                             isDeadlineInWindow: isDeadlineInWindow,
                             deadlineDate: isScanInbound ? willLostDeadlineDate : deadlineDate,
@@ -7339,13 +7396,14 @@
                 : calculateDeadLine(ascanRawDate, ascanDate, 10, 'mm/dd/yyyy');
         }
 
-        const PENDING_DETAIL_HEADER = ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "client", "postcode", "Remark", "DriverID", "Problem", "Return", "DeadLine"];
+        const PENDING_DETAIL_HEADER = ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "client", "postcode", "Remark", "DriverID", "Problem", "Return", "Package", "PackHub", "PackScanner", "DeadLine"];
         const OTHER_PENDING_HEADER = PENDING_DETAIL_HEADER.map(h => (h === "station" ? "Region" : h));
 
         function buildPendingDetailRow(r, st, remarkVal, nowBerlin) {
             const deadLineVal = computePendingDeadLine(r.ascanRawDate, r.ascanDate, r.lastScanRawDate, r.lastScanDate, remarkVal);
             const cleanedProblem = extractProblemBeforePipe(r.lastProblem);
             const returnVal = computePendingReturnValue(r.deliveryCount, r.lastProblem, cleanedProblem, r.lastScanType);
+            const pkgFields = resolveLoadedPackageFields(r.lastScanType, r.packageNo, r.packHub, r.packScanner);
             return [
                 r.waybill,
                 resolveDateToMMDDYYYY(r.ascanRawDate, r.ascanDate),
@@ -7359,6 +7417,9 @@
                 r.driverId || "",
                 cleanedProblem,
                 returnVal,
+                pkgFields.packageNo,
+                pkgFields.packHub,
+                pkgFields.packScanner,
                 deadLineVal
             ];
         }
@@ -7555,7 +7616,7 @@
                 : {};
 
             const aoa = [
-                ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "Client", "NoUpdate", "3rdCode", "Remark", "DriverID", "Problem", "Return", "DeadLine"]
+                ["waybill", "AscanDate", "station", "last scan date", "last scan type", "last scan station", "Client", "NoUpdate", "3rdCode", "Remark", "DriverID", "Problem", "Return", "Package", "PackHub", "PackScanner", "DeadLine"]
             ];
 
             bawDetailRecords.forEach(r => {
@@ -7599,6 +7660,7 @@
                 const deadLineVal = computePendingDeadLine(r.ascanRawDate, r.ascanDate, finalLastScanRawDate, finalLastScanDate, remarkVal);
                 const cleanedProblem = extractProblemBeforePipe(r.lastProblem);
                 const returnVal = computePendingReturnValue(r.deliveryCount, r.lastProblem, cleanedProblem, finalLastScanType);
+                const pkgFields = resolveLoadedPackageFields(finalLastScanType, r.packageNo, r.packHub, r.packScanner);
 
                 aoa.push([
                     r.waybill,
@@ -7614,6 +7676,9 @@
                     driverIdVal,
                     cleanedProblem,
                     returnVal,
+                    pkgFields.packageNo,
+                    pkgFields.packHub,
+                    pkgFields.packScanner,
                     deadLineVal
                 ]);
             });
