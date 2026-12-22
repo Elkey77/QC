@@ -4564,7 +4564,9 @@
 
                                 const loadingTimeStr = formatDateToYYYYMMDDHHMM(latest012LoadingItem.date);
                                 const baw012Sla = Math.round(((loadingMs - firstMs) / (1000 * 60 * 60)) * 100) / 100;
-                                const baw012Reason = `${loadingTimeStr} return loading to ${latest012PrevNextStr}, and could do return registration due to ${dueReasons.join(', ')}`;
+                                const lifeCycleHours = lifeCycleDays * 24;
+                                const leaveHours = Math.round((lifeCycleHours - baw012Sla) * 100) / 100;
+                                const baw012Reason = `${loadingTimeStr} return loading to ${latest012PrevNextStr}, total ${baw012Sla} hours,leave ${leaveHours} hour for FRA to operate, and could do return registration due to ${dueReasons.join(', ')}`;
                                 baw012Match = {
                                     loadingTimeStr: loadingTimeStr,
                                     sla: baw012Sla,
@@ -4616,11 +4618,14 @@
                     }
                 }
 
-                // Sync Appeal (and reason if empty) back to original LostAppeal sheet
+                // Sync Appeal and reason back to original LostAppeal sheet
+                // BAW012 always syncs its reason to LostAppeal; Package separation fills reason if empty
                 if (baw012Match || pkgSepMatch) {
                     appeal = "Yes";
-                    if (!reason) {
-                        reason = baw012Match ? baw012Match.reason : pkgSepMatch.reason;
+                    if (baw012Match) {
+                        reason = baw012Match.reason;
+                    } else if (!reason) {
+                        reason = pkgSepMatch.reason;
                     }
                 }
 
