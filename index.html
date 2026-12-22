@@ -751,10 +751,12 @@
                                     </ul>
                                 </li>
                                 <li><strong>reason</strong>: 计算了 <code>SLA</code> 时（无论 <code>"in SLA"</code> 或 <code>"Over"</code>），格式为 <code>=SLA &amp; " hours " &amp; last scan type</code>（例如 <code>120.5 hours Parcel Signed</code> 或 <code>150.25 hours Scan Inbound parcel</code>）；未计算 <code>SLA</code> 时留空。</li>
-                                <li><strong>Export Format</strong>: Exports as <code>LostAppeal.xlsx</code> with two sheets:
+                                <li><strong>Export Format</strong>: Exports as <code>LostAppeal.xlsx</code> with four sheets:
                                     <ul>
-                                        <li><strong>Sheet 1 (<code>LostAppeal</code>)</strong>: Columns <code>waybill</code>, <code>client</code>, <code>AscanDate</code>, <code>last scan station</code>, <code>last scan type</code>, <code>last scan date</code>, <code>NoUpdateScanType</code>, <code>SLA</code>, <code>Appeal</code>, <code>reason</code>（按 <code>AscanDate</code> 从小到大升序排序）.</li>
+                                        <li><strong>Sheet 1 (<code>LostAppeal</code>)</strong>: Columns <code>waybill</code>, <code>client</code>, <code>AscanDate</code>, <code>last scan station</code>, <code>last scan type</code>, <code>last scan date</code>, <code>NoUpdateScanType</code>, <code>SLA</code>, <code>Appeal</code>, <code>reason</code>（按 <code>AscanDate</code> 从小到大升序排序；满足 <code>BAW012</code> 或 <code>Package separation</code> 申诉条件的运单同步更新 <code>Appeal = "Yes"</code>）.</li>
                                         <li><strong>Sheet 2 (<code>total</code>)</strong>: 过滤掉 <code>Appeal = "in SLA"</code> 的数据后，首列为 <code>station</code>，首行为各 <code>client</code>，单元格值为 <code>waybill count</code>，最后一列为每个站点的 <code>total lost</code>，底部增加一行 <code>Total</code> 汇总行。</li>
+                                        <li><strong>Sheet 3 (<code>BAW012</code>)</strong>: 仅导出满足 BAW012 退件申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>012LastLoadingTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>Return</code>（<code>yes</code>）。</li>
+                                        <li><strong>Sheet 4 (<code>Package separation</code>)</strong>: 仅导出满足首中心漂格申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>packageNumber</code>、<code>packageScanTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>packageScanStation</code>、<code>PackageScanner</code>。</li>
                                     </ul>
                                 </li>
                             </ul>
@@ -829,7 +831,7 @@
                                 <li>Exports as <code>Pending.xlsx</code> with three sheets:
                                     <ul style="margin-left: 20px; margin-top: 4px; list-style-type: circle;">
                                         <li><strong>Sheet 1 (<code>STRPending</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>; excludes DA scan types (<code>"Out of warehouse scan"</code>, <code>"Problem scan"</code>, <code>"Receive Scan"</code>) if <code>last scan date == today()</code> (今日在司机手里). Columns: <code>waybill</code>, <code>AscanDate</code>, <code>station</code>, <code>last scan date</code>, <code>last scan type</code>, <code>last scan station</code>, <code>client</code>, <code>postcode</code>, <code>Remark</code>, <code>DriverID</code>, <code>Problem</code>, <code>Return</code>, <code>Package</code>, <code>PackHub</code>, <code>PackScanner</code>, <code>DeadLine</code> (sorted by <code>AscanDate</code> ascending; 仅当 <code>last scan type = "loaded"</code> 时 <code>Package</code>、<code>PackHub</code>、<code>PackScanner</code> 才有值，否则留空). <code>Remark</code> rules: <code>"PUDO"</code> (<code>last scan type</code> 为 <code>220</code> 或 <code>Scan Inbound parcel</code>) &gt; <code>"DA Return"</code> (DA 归属状态且 <code>last scan date &ne; today()</code> 且 <code>NoUpdate &le; 144h</code>). <code>DriverID</code>: 若触发 <code>接收时间 &gt; 最新扫描时间</code>（或<code>最新扫描时间</code>为空且<code>接收时间</code>有效），则直接取以 <code>"DE"</code> 开头的<code>接收业务员编号</code>；否则仅当归属为 <code>DA</code> 且<code>派件业务员编号 = ifempty(接收业务员编号, 派件业务员编号)</code>（英文表无接收业务员编号时直接取 <code>Delivery clerk number</code>）且以 <code>"DE"</code> 开头时取值，其余留空。<code>Problem</code>: 取 <code>最新问题件原因</code> 中竖线 <code>|</code> 前的值（无 <code>|</code> 则取整个值）。<code>DeadLine</code>: 统一按 <code>AscanDate + 10</code> 计算并全部显示（格式为 <code>mm/dd/yyyy</code>，与 <code>AscanDate</code>、<code>last scan date</code> 格式一致）。</li>
-                                        <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>STRPending</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
+                                        <li><strong>Sheet 2 (<code>total</code>)</strong>: Only includes <code>station</code> containing <code>"BAW"</code>, plus a bottom <code>Total</code> summary row. Columns: <code>station</code>, <code>Need Dispatch</code> (all unfinished parcels per BAW station, excluding PUDO <code>"Scan Inbound parcel"</code>), <code>No dispatch</code> (remaining parcels per BAW station in sheet <code>STRPending</code>, excluding PUDO <code>"Scan Inbound parcel"</code>), <code>Dispatched%</code> (<code>(Need Dispatch - No dispatch) / Need Dispatch</code>; if <code>No dispatch &le; 0</code>, outputs <code>100.00%</code>).</li>
                                         <li><strong>Sheet 3 (<code>OtherPending</code>)</strong>: 将 <code>station</code> 列重命名为 <code>Region</code>（其余表头与 <code>STRPending</code> 一致），用于导出中文版未签收表中分流出的跨区异常件：当 <code>MID(三段码,5,3) = "BAW"</code> 时 <code>Region</code> 保留原 <code>派件网点名称</code>；当 <code>MID(三段码,5,3) &lt;&gt; "BAW"</code>（含空值/空格）时按 <code>left(三段码,3)</code> 映射大区（<code>100&rarr;Frankfurt</code>、<code>200&rarr;Dusseldorf</code>、<code>300/400&rarr;Hannover</code>、<code>500&rarr;Berlin</code>、<code>600&rarr;Munich</code>、<code>700&rarr;Stuttgart</code>，未命中则显示原 <code>left(三段码,3)</code>）；<code>last scan station</code> 取 <code>最新扫描机构名称</code>，<code>Remark</code> 按 36h/120h 规则标记，按 <code>AscanDate</code> 升序排列。</li>
                                     </ul>
                                 </li>
@@ -946,7 +948,8 @@
                 "TIKTOK": 10,
                 "default": 10
             },
-            // Lost Appeal SLA thresholds in hours by client (all clients including TT: 288 hours / 12 days)
+            // Lost Appeal LifeCycle in days & SLA thresholds in hours by client (all clients including TT: 288 hours / 12 days)
+            lostAppealLifeCycleDays: 12,
             lostAppealSlaHours: {
                 "TT": 288,
                 "TIKTOK": 288,
@@ -1155,13 +1158,14 @@
 
         // Global Helper: Get Lost Appeal SLA threshold hours for a client
         function getClientLostAppealSlaHours(client) {
+            const defaultHours = (CLIENT_CONFIG.lostAppealLifeCycleDays || 12) * 24;
             const clientUpper = cleanClientString(client).toUpperCase();
             if (CLIENT_CONFIG.lostAppealSlaHours && CLIENT_CONFIG.lostAppealSlaHours[clientUpper] !== undefined) {
                 return CLIENT_CONFIG.lostAppealSlaHours[clientUpper];
             }
             return (CLIENT_CONFIG.lostAppealSlaHours && CLIENT_CONFIG.lostAppealSlaHours.default !== undefined)
                 ? CLIENT_CONFIG.lostAppealSlaHours.default
-                : 288;
+                : defaultHours;
         }
 
         // Global Helper: Get LifeCycle days for a client
@@ -4268,6 +4272,34 @@
 
             const prevStationIdx = findPrevNextStopColIdx(headers);
 
+            const scanningDspHeaders = ["scanning dsp", "scanning_dsp", "scan dsp"];
+            let scanningDspIdx = -1;
+            for (const sdh of scanningDspHeaders) {
+                scanningDspIdx = headers.findIndex(h => h === sdh || h.includes(sdh));
+                if (scanningDspIdx !== -1) break;
+            }
+
+            const remarksHeaders = ["remarks", "remark", "备注"];
+            let remarksIdx = -1;
+            for (const rh of remarksHeaders) {
+                remarksIdx = headers.findIndex(h => h === rh || h.includes(rh));
+                if (remarksIdx !== -1) break;
+            }
+
+            const packageNumberHeaders = [
+                "package number/box number",
+                "package number / box number",
+                "package number",
+                "box number",
+                "包号",
+                "集包号"
+            ];
+            let packageNumberIdx = -1;
+            for (const pnh of packageNumberHeaders) {
+                packageNumberIdx = headers.findIndex(h => h === pnh || h.includes(pnh));
+                if (packageNumberIdx !== -1) break;
+            }
+
             const dispRecHeaders = ["dispatcher or receiver", "dispatcher/receiver", "dispatcher or receiver name", "派送员或接收员", "收发员"];
             let dispRecIdx = -1;
             for (const drh of dispRecHeaders) {
@@ -4341,6 +4373,12 @@
             }
 
             const exportRows = [];
+            const baw012Rows = [];
+            const pkgSepRows = [];
+            const lifeCycleDays = CLIENT_CONFIG.lostAppealLifeCycleDays || 12;
+            const lifeCycleMs = lifeCycleDays * 24 * 60 * 60 * 1000;
+            const baw012MaxWindowMs = Math.max(0, lifeCycleDays - 2) * 24 * 60 * 60 * 1000;
+            const pkgSepIdleMs = 96 * 60 * 60 * 1000;
             const now = new Date();
             const nowUTCMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
 
@@ -4452,7 +4490,142 @@
                     appeal = "Over";
                 }
 
-                exportRows.push({
+                // BAW012 Appeal Check:
+                // Scanning DSP = "C.BAW012", Scan type = "Loading scan", Previous stop or next stop = "Frankfurt HUB"
+                // 012LastLoadingTime = MAX(Scanning Time) where (Scanning Time - AscanTime) <= (LifeCycle - 2) * 24h
+                // Exclude if any adjacent scan gap >= 168h exists at or before 012LastLoadingTime (gaps after 012LastLoadingTime are ignored)
+                // Before this Loading scan: (count(Out of warehouse scan) >= 2 && Remarks <> "") || Remarks includes "address not found" || "Customer Rejection"
+                let baw012Match = null;
+                if (scanningDspIdx !== -1) {
+                    let latest012LoadingItem = null;
+                    let latest012Idx = -1;
+                    let latest012PrevNextStr = '';
+                    for (let k = ascGroup.length - 1; k >= 0; k--) {
+                        const item = ascGroup[k];
+                        if (item.date.getTime() - firstMs > baw012MaxWindowMs) continue;
+                        const r = item.row;
+                        const dspVal = String(r[scanningDspIdx] !== undefined ? r[scanningDspIdx] : '').trim();
+                        const stVal = String(r[scanTypeIdx] !== undefined ? r[scanTypeIdx] : '').trim();
+                        const pnVal = (prevStationIdx !== -1 && r[prevStationIdx] !== undefined)
+                            ? String(r[prevStationIdx]).trim()
+                            : (r[7] !== undefined ? String(r[7]).trim() : '');
+                        if (dspVal.toLowerCase() === "c.baw012" &&
+                            stVal.toLowerCase() === "loading scan" &&
+                            pnVal.toLowerCase() === "frankfurt hub") {
+                            latest012LoadingItem = item;
+                            latest012Idx = k;
+                            latest012PrevNextStr = pnVal;
+                            break;
+                        }
+                    }
+
+                    if (latest012LoadingItem) {
+                        const loadingMs = latest012LoadingItem.date.getTime();
+                        let hasPre012NoUpdateOver = false;
+                        for (let k = 0; k < latest012Idx; k++) {
+                            const preGapHours = (ascGroup[k + 1].date.getTime() - ascGroup[k].date.getTime()) / (1000 * 60 * 60);
+                            if (preGapHours >= 168) {
+                                hasPre012NoUpdateOver = true;
+                                break;
+                            }
+                        }
+
+                        if (!hasPre012NoUpdateOver) {
+                            let outOfWarehouseCount = 0;
+                            let hasNonEmptyRemarks = false;
+                            let hasAddressNotFound = false;
+                            let hasCustomerRejection = false;
+
+                            for (let k = 0; k < latest012Idx; k++) {
+                                const item = ascGroup[k];
+                                if (item.date.getTime() >= loadingMs) break;
+                                const r = item.row;
+                                const stVal = String(r[scanTypeIdx] !== undefined ? r[scanTypeIdx] : '').trim().toLowerCase();
+                                if (stVal === "out of warehouse scan") {
+                                    outOfWarehouseCount++;
+                                }
+                                if (remarksIdx !== -1 && r[remarksIdx] !== undefined) {
+                                    const remStr = String(r[remarksIdx]).trim();
+                                    if (remStr !== '') {
+                                        hasNonEmptyRemarks = true;
+                                        const remLower = remStr.toLowerCase();
+                                        if (remLower.includes("address not found")) hasAddressNotFound = true;
+                                        if (remLower.includes("customer rejection")) hasCustomerRejection = true;
+                                    }
+                                }
+                            }
+
+                            const condOverDeliver = (outOfWarehouseCount >= 2 && hasNonEmptyRemarks);
+                            if (condOverDeliver || hasAddressNotFound || hasCustomerRejection) {
+                                const dueReasons = [];
+                                if (condOverDeliver) dueReasons.push("over deliver times");
+                                if (hasAddressNotFound) dueReasons.push("address not found");
+                                if (hasCustomerRejection) dueReasons.push("Customer Rejection");
+
+                                const loadingTimeStr = formatDateToYYYYMMDDHHMM(latest012LoadingItem.date);
+                                const baw012Sla = Math.round(((loadingMs - firstMs) / (1000 * 60 * 60)) * 100) / 100;
+                                const baw012Reason = `${loadingTimeStr} return loading to ${latest012PrevNextStr}, and could do return registration due to ${dueReasons.join(', ')}`;
+                                baw012Match = {
+                                    loadingTimeStr: loadingTimeStr,
+                                    sla: baw012Sla,
+                                    reason: baw012Reason
+                                };
+                            }
+                        }
+                    }
+                }
+
+                // Package separation Appeal Check:
+                // (LastScanType == "Arrival Scan" or "Outgoing Scan") && Now - LastScanTime >= 96h
+                // && packageScanStation does not contain "ST" && Now - AscanDate >= LifeCycle
+                let pkgSepMatch = null;
+                const isArrivalOrOutgoing = (lstLower === "arrival scan" || lstLower === "outgoing scan");
+                if (isArrivalOrOutgoing && lastScanDateObj &&
+                    (nowUTCMs - lastScanDateObj.getTime() >= pkgSepIdleMs) &&
+                    (nowUTCMs - firstMs >= lifeCycleMs)) {
+                    let latestPkgItem = null;
+                    for (let k = ascGroup.length - 1; k >= 0; k--) {
+                        const item = ascGroup[k];
+                        const stVal = String(item.row[scanTypeIdx] !== undefined ? item.row[scanTypeIdx] : '').trim().toLowerCase();
+                        if (stVal === "package scan") {
+                            latestPkgItem = item;
+                            break;
+                        }
+                    }
+
+                    if (latestPkgItem) {
+                        const pkgRow = latestPkgItem.row;
+                        const pkgStation = scanningSiteIdx !== -1
+                            ? String(pkgRow[scanningSiteIdx] !== undefined ? pkgRow[scanningSiteIdx] : '').trim()
+                            : String(pkgRow[6] !== undefined ? pkgRow[6] : '').trim();
+                        if (!pkgStation.toUpperCase().includes("ST")) {
+                            const pkgNumber = packageNumberIdx !== -1
+                                ? String(pkgRow[packageNumberIdx] !== undefined ? pkgRow[packageNumberIdx] : '').trim()
+                                : '';
+                            const pkgScanTimeStr = formatDateToYYYYMMDDHHMM(latestPkgItem.date);
+                            const pkgScanner = getScannerValue(pkgRow);
+                            const pkgReason = `${pkgStation} packed in ${pkgNumber} at ${pkgScanTimeStr} , Package separation, STR did whole package Scan but didn't receive it`;
+                            pkgSepMatch = {
+                                packageNumber: pkgNumber,
+                                packageScanTime: pkgScanTimeStr,
+                                packageScanStation: pkgStation,
+                                packageScanner: pkgScanner,
+                                reason: pkgReason
+                            };
+                        }
+                    }
+                }
+
+                // Sync Appeal (and reason if empty) back to original LostAppeal sheet
+                if (baw012Match || pkgSepMatch) {
+                    appeal = "Yes";
+                    if (!reason) {
+                        reason = baw012Match ? baw012Match.reason : pkgSepMatch.reason;
+                    }
+                }
+
+                const ascanTsVal = firstItem.date ? firstItem.date.getTime() : 0;
+                const baseRow = {
                     "waybill": waybill,
                     "client": clientVal,
                     "AscanDate": ascanDate,
@@ -4463,8 +4636,34 @@
                     "SLA": sla,
                     "Appeal": appeal,
                     "reason": reason,
-                    _ascanTs: firstItem.date ? firstItem.date.getTime() : 0
-                });
+                    _ascanTs: ascanTsVal
+                };
+
+                exportRows.push(baseRow);
+
+                if (baw012Match) {
+                    baw012Rows.push({
+                        ...baseRow,
+                        "NoUpdateScanType": "",
+                        "SLA": baw012Match.sla,
+                        "Appeal": "Yes",
+                        "reason": baw012Match.reason,
+                        "012LastLoadingTime": baw012Match.loadingTimeStr,
+                        "Return": "yes"
+                    });
+                }
+
+                if (pkgSepMatch) {
+                    pkgSepRows.push({
+                        ...baseRow,
+                        "Appeal": "Yes",
+                        "reason": pkgSepMatch.reason,
+                        "packageNumber": pkgSepMatch.packageNumber,
+                        "packageScanTime": pkgSepMatch.packageScanTime,
+                        "packageScanStation": pkgSepMatch.packageScanStation,
+                        "PackageScanner": pkgSepMatch.packageScanner
+                    });
+                }
             }
 
             if (exportRows.length === 0) {
@@ -4476,8 +4675,21 @@
             exportRows.sort((a, b) => compareAscanDateAsc(a.AscanDate, b.AscanDate, a._ascanTs, b._ascanTs));
             exportRows.forEach(item => { delete item._ascanTs; });
 
+            baw012Rows.sort((a, b) => compareAscanDateAsc(a.AscanDate, b.AscanDate, a._ascanTs, b._ascanTs));
+            baw012Rows.forEach(item => { delete item._ascanTs; });
+
+            pkgSepRows.sort((a, b) => compareAscanDateAsc(a.AscanDate, b.AscanDate, a._ascanTs, b._ascanTs));
+            pkgSepRows.forEach(item => { delete item._ascanTs; });
+
+            const baseLostAppealHeaders = ["waybill", "client", "AscanDate", "last scan station", "last scan type", "last scan date", "NoUpdateScanType", "SLA", "Appeal", "reason"];
             const ws = XLSX.utils.json_to_sheet(exportRows, {
-                header: ["waybill", "client", "AscanDate", "last scan station", "last scan type", "last scan date", "NoUpdateScanType", "SLA", "Appeal", "reason"]
+                header: baseLostAppealHeaders
+            });
+            const wsBaw012 = XLSX.utils.json_to_sheet(baw012Rows, {
+                header: [...baseLostAppealHeaders, "012LastLoadingTime", "Return"]
+            });
+            const wsPkgSep = XLSX.utils.json_to_sheet(pkgSepRows, {
+                header: [...baseLostAppealHeaders, "packageNumber", "packageScanTime", "packageScanStation", "PackageScanner"]
             });
 
             // Build Sheet 2 (total): filter out Appeal === "in SLA"
@@ -4551,6 +4763,8 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "LostAppeal");
             XLSX.utils.book_append_sheet(wb, wsTotal, "total");
+            XLSX.utils.book_append_sheet(wb, wsBaw012, "BAW012");
+            XLSX.utils.book_append_sheet(wb, wsPkgSep, "Package separation");
             XLSX.writeFile(wb, "LostAppeal.xlsx");
         }
 
@@ -7473,13 +7687,17 @@
             const detailStationCountsMap = new Map();
             bawDetailRecords.forEach(r => {
                 const st = String(r.station !== undefined && r.station !== null ? r.station : '').trim();
-                detailStationCountsMap.set(st, (detailStationCountsMap.get(st) || 0) + 1);
+                if (!isScanInboundType(r.lastScanType)) {
+                    detailStationCountsMap.set(st, (detailStationCountsMap.get(st) || 0) + 1);
+                }
                 detailAoa.push(buildPendingDetailRow(r, st, computeNodispatchRemark(r, nowBerlin), nowBerlin));
             });
 
             // Build Sheet 2 (total): station (only BAW), Need Dispatch, No dispatch, Dispatched%, plus Total row
+            // Both Need Dispatch and No dispatch exclude PUDO parcels (last scan type = "Scan Inbound parcel")
             const stationCountsMap = new Map();
             bawTotalRecords.forEach(r => {
+                if (isScanInboundType(r.lastScanType)) return;
                 const st = String(r.station !== undefined && r.station !== null ? r.station : '').trim();
                 stationCountsMap.set(st, (stationCountsMap.get(st) || 0) + 1);
             });
@@ -8149,6 +8367,34 @@
 
             // Find "Previous/Next Stop"
             const prevStationIdx = findPrevNextStopColIdx(headers);
+
+            const scanningDspHeaders = ["scanning dsp", "scanning_dsp", "scan dsp"];
+            let scanningDspIdx = -1;
+            for (const sdh of scanningDspHeaders) {
+                scanningDspIdx = headers.findIndex(h => h === sdh || h.includes(sdh));
+                if (scanningDspIdx !== -1) break;
+            }
+
+            const remarksHeaders = ["remarks", "remark", "备注"];
+            let remarksIdx = -1;
+            for (const rh of remarksHeaders) {
+                remarksIdx = headers.findIndex(h => h === rh || h.includes(rh));
+                if (remarksIdx !== -1) break;
+            }
+
+            const packageNumberHeaders = [
+                "package number/box number",
+                "package number / box number",
+                "package number",
+                "box number",
+                "包号",
+                "集包号"
+            ];
+            let packageNumberIdx = -1;
+            for (const pnh of packageNumberHeaders) {
+                packageNumberIdx = headers.findIndex(h => h === pnh || h.includes(pnh));
+                if (packageNumberIdx !== -1) break;
+            }
 
             // Find "Last Scan Station"
             const lastStationHeaders = ["last scan station", "latest scanning point", "scanning point", "scan station", "扫描点", "下一站"];
@@ -9042,6 +9288,34 @@
 
             // Find "Previous/Next Stop"
             const prevStationIdx = findPrevNextStopColIdx(headers);
+
+            const scanningDspHeaders = ["scanning dsp", "scanning_dsp", "scan dsp"];
+            let scanningDspIdx = -1;
+            for (const sdh of scanningDspHeaders) {
+                scanningDspIdx = headers.findIndex(h => h === sdh || h.includes(sdh));
+                if (scanningDspIdx !== -1) break;
+            }
+
+            const remarksHeaders = ["remarks", "remark", "备注"];
+            let remarksIdx = -1;
+            for (const rh of remarksHeaders) {
+                remarksIdx = headers.findIndex(h => h === rh || h.includes(rh));
+                if (remarksIdx !== -1) break;
+            }
+
+            const packageNumberHeaders = [
+                "package number/box number",
+                "package number / box number",
+                "package number",
+                "box number",
+                "包号",
+                "集包号"
+            ];
+            let packageNumberIdx = -1;
+            for (const pnh of packageNumberHeaders) {
+                packageNumberIdx = headers.findIndex(h => h === pnh || h.includes(pnh));
+                if (packageNumberIdx !== -1) break;
+            }
 
             // Find "Last Scan Station"
             const lastStationHeaders = ["last scan station", "latest scanning point", "scanning point", "scan station", "扫描点", "下一站"];
