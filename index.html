@@ -751,12 +751,17 @@
                                     </ul>
                                 </li>
                                 <li><strong>reason</strong>: 计算了 <code>SLA</code> 时（无论 <code>"in SLA"</code> 或 <code>"Over"</code>），格式为 <code>=SLA &amp; " hours " &amp; last scan type</code>（例如 <code>120.5 hours Parcel Signed</code> 或 <code>150.25 hours Scan Inbound parcel</code>）；未计算 <code>SLA</code> 时留空。</li>
-                                <li><strong>Export Format</strong>: Exports as <code>LostAppeal.xlsx</code> with four sheets:
+                                <li><strong>其他中心超时转运</strong>: 按扫描时间升序遍历，取最新一条满足 <code>Scanning DSP</code> 不含 <code>"BAW"</code> 与 <code>"st"</code> 且 <code>Previous stop or next stop</code> 含 <code>"BAW"</code> 的记录，统计该记录及之前所有不含 <code>"BAW"</code> 与 <code>"st"</code> 的去重 <code>Scanning DSP</code>（按出现顺序），计算 <code>TransitHours = Scanning Time - Ascan Time</code>（保留两位小数）：
                                     <ul>
-                                        <li><strong>Sheet 1 (<code>LostAppeal</code>)</strong>: Columns <code>waybill</code>, <code>client</code>, <code>AscanDate</code>, <code>last scan station</code>, <code>last scan type</code>, <code>last scan date</code>, <code>NoUpdateScanType</code>, <code>SLA</code>, <code>Appeal</code>, <code>reason</code>（按 <code>AscanDate</code> 从小到大升序排序；满足 <code>BAW012</code> 或 <code>Package separation</code> 申诉条件的运单同步更新 <code>Appeal = "Yes"</code>）.</li>
-                                        <li><strong>Sheet 2 (<code>total</code>)</strong>: 过滤掉 <code>Appeal = "in SLA"</code> 的数据后，首列为 <code>station</code>，首行为各 <code>client</code>，单元格值为 <code>waybill count</code>，最后一列为每个站点的 <code>total lost</code>，底部增加一行 <code>Total</code> 汇总行。</li>
-                                        <li><strong>Sheet 3 (<code>BAW012</code>)</strong>: 仅导出满足 BAW012 退件申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>012LastLoadingTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>Return</code>（<code>yes</code>）。</li>
-                                        <li><strong>Sheet 4 (<code>Package separation</code>)</strong>: 仅导出满足首中心漂格申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>packageNumber</code>、<code>packageScanTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>packageScanStation</code>、<code>PackageScanner</code>。</li>
+                                        <li>仅 1 个 DSP 且 <code>TransitHours &ge; 36h</code>：<code>Appeal = "Yes"</code>，<code>Reason = "{{Scanning DSP}} Transit Over {{TransitHours}} hours"</code>。</li>
+                                        <li>2 个及以上 DSP 且 <code>TransitHours &ge; 60h</code>：<code>Appeal = "Yes"</code>，<code>Reason = "All {{DSP1 and DSP2...}} Transit Over {{TransitHours}} hours"</code>。</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Export Format</strong>: Exports as <code>LostAppeal.xlsx</code> with three sheets:
+                                    <ul>
+                                        <li><strong>Sheet 1 (<code>LostAppeal</code>)</strong>: Columns <code>waybill</code>, <code>client</code>, <code>AscanDate</code>, <code>last scan station</code>, <code>last scan type</code>, <code>last scan date</code>, <code>NoUpdateScanType</code>, <code>SLA</code>, <code>Appeal</code>, <code>reason</code>（按 <code>AscanDate</code> 从小到大升序排序；满足 <code>BAW012</code>、<code>Package separation</code> 或 <code>其他中心超时转运</code> 申诉条件的运单同步更新 <code>Appeal = "Yes"</code> 及 <code>reason</code>，多重命中时拼接 <code>reason</code>）.</li>
+                                        <li><strong>Sheet 2 (<code>BAW012</code>)</strong>: 仅导出满足 BAW012 退件申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>012LastLoadingTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>Return</code>（<code>yes</code>）。</li>
+                                        <li><strong>Sheet 3 (<code>Package separation</code>)</strong>: 仅导出满足首中心漂格申诉条件（<code>Appeal = "Yes"</code>）的运单，表头在 <code>LostAppeal</code> 基础上新增 <code>packageNumber</code>、<code>packageScanTime</code>（<code>yyyy/mm/dd hh:mm</code>）、<code>packageScanStation</code>、<code>PackageScanner</code>。</li>
                                     </ul>
                                 </li>
                             </ul>
@@ -4618,14 +4623,76 @@
                     }
                 }
 
+                // Other Hub Transit Over Appeal Check:
+                // Find the latest scan record where Scanning DSP does not contain "BAW" or "st" (case-insensitive)
+                // and Previous stop or next stop contains "BAW" (case-insensitive).
+                // Count unique non-empty Scanning DSPs (excluding "BAW" and "st") up to and including that record in appearance order.
+                // 1 DSP & (Scanning Time - Ascan Time) >= 36h => "{{DSP}} Transit Over {{hours}} hours"
+                // >= 2 DSPs & (Scanning Time - Ascan Time) >= 60h => "All {{DSP1 and DSP2...}} Transit Over {{hours}} hours"
+                let otherTransitMatch = null;
+                if (scanningDspIdx !== -1) {
+                    let targetTransitIdx = -1;
+                    for (let k = ascGroup.length - 1; k >= 0; k--) {
+                        const r = ascGroup[k].row;
+                        const dspVal = String(r[scanningDspIdx] !== undefined ? r[scanningDspIdx] : '').trim();
+                        if (!dspVal) continue;
+                        const dspLower = dspVal.toLowerCase();
+                        if (dspLower.includes("baw") || dspLower.includes("st")) continue;
+
+                        const pnVal = (prevStationIdx !== -1 && r[prevStationIdx] !== undefined)
+                            ? String(r[prevStationIdx]).trim()
+                            : (r[7] !== undefined ? String(r[7]).trim() : '');
+                        if (pnVal.toLowerCase().includes("baw")) {
+                            targetTransitIdx = k;
+                            break;
+                        }
+                    }
+
+                    if (targetTransitIdx !== -1) {
+                        const otherDsps = [];
+                        const seenDspSet = new Set();
+                        for (let k = 0; k <= targetTransitIdx; k++) {
+                            const r = ascGroup[k].row;
+                            const dspVal = String(r[scanningDspIdx] !== undefined ? r[scanningDspIdx] : '').trim();
+                            if (!dspVal) continue;
+                            const dspLower = dspVal.toLowerCase();
+                            if (dspLower.includes("baw") || dspLower.includes("st")) continue;
+                            if (!seenDspSet.has(dspLower)) {
+                                seenDspSet.add(dspLower);
+                                otherDsps.push(dspVal);
+                            }
+                        }
+
+                        const targetMs = ascGroup[targetTransitIdx].date.getTime();
+                        const transitHours = Math.round(((targetMs - firstMs) / (1000 * 60 * 60)) * 100) / 100;
+                        if (otherDsps.length === 1 && transitHours >= 36) {
+                            otherTransitMatch = {
+                                reason: `${otherDsps[0]} Transit Over ${transitHours} hours`
+                            };
+                        } else if (otherDsps.length >= 2 && transitHours >= 60) {
+                            otherTransitMatch = {
+                                reason: `All ${otherDsps.join(' and ')} Transit Over ${transitHours} hours`
+                            };
+                        }
+                    }
+                }
+
                 // Sync Appeal and reason back to original LostAppeal sheet
-                // BAW012 always syncs its reason to LostAppeal; Package separation fills reason if empty
-                if (baw012Match || pkgSepMatch) {
+                // BAW012 always syncs its reason to LostAppeal; Package separation fills reason if empty;
+                // Other Hub Transit appends its reason when combined with BAW012 / Package separation / existing reason.
+                if (baw012Match || pkgSepMatch || otherTransitMatch) {
                     appeal = "Yes";
                     if (baw012Match) {
                         reason = baw012Match.reason;
-                    } else if (!reason) {
+                    } else if (!reason && pkgSepMatch) {
                         reason = pkgSepMatch.reason;
+                    }
+                    if (otherTransitMatch) {
+                        if (reason) {
+                            reason = `${reason}; ${otherTransitMatch.reason}`;
+                        } else {
+                            reason = otherTransitMatch.reason;
+                        }
                     }
                 }
 
@@ -4697,77 +4764,8 @@
                 header: [...baseLostAppealHeaders, "packageNumber", "packageScanTime", "packageScanStation", "PackageScanner"]
             });
 
-            // Build Sheet 2 (total): filter out Appeal === "in SLA"
-            const totalFilteredRows = exportRows.filter(r => String(r["Appeal"] || "").trim().toLowerCase() !== "in sla");
-
-            // Collect unique clients and stations
-            const clientSet = new Set();
-            const stationClientMap = new Map();
-            const stationSet = new Set();
-
-            const sourceForClients = totalFilteredRows.length > 0 ? totalFilteredRows : exportRows;
-            sourceForClients.forEach(r => {
-                const c = String(r["client"] || "").trim() || "Others";
-                clientSet.add(c);
-            });
-
-            totalFilteredRows.forEach(r => {
-                const st = String(r["last scan station"] || "").trim() || "Unknown";
-                const cl = String(r["client"] || "").trim() || "Others";
-                stationSet.add(st);
-                clientSet.add(cl);
-                if (!stationClientMap.has(st)) {
-                    stationClientMap.set(st, new Map());
-                }
-                const cMap = stationClientMap.get(st);
-                cMap.set(cl, (cMap.get(cl) || 0) + 1);
-            });
-
-            const clientOrderPriority = ["TT", "Temu", "Shein", "FF", "SF"];
-            const sortedClients = Array.from(clientSet).sort((a, b) => {
-                const aUpper = a.toUpperCase();
-                const bUpper = b.toUpperCase();
-                if (aUpper === "OTHERS" && bUpper !== "OTHERS") return 1;
-                if (bUpper === "OTHERS" && aUpper !== "OTHERS") return -1;
-                const idxA = clientOrderPriority.findIndex(p => p.toUpperCase() === aUpper);
-                const idxB = clientOrderPriority.findIndex(p => p.toUpperCase() === bUpper);
-                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                if (idxA !== -1) return -1;
-                if (idxB !== -1) return 1;
-                return a.localeCompare(b, undefined, { numeric: true });
-            });
-
-            const sortedStations = Array.from(stationSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-
-            const totalHeader = ["station", ...sortedClients, "total lost"];
-            const totalAoa = [totalHeader];
-
-            const colTotals = new Array(sortedClients.length).fill(0);
-            let grandTotalLost = 0;
-
-            sortedStations.forEach(st => {
-                const cMap = stationClientMap.get(st) || new Map();
-                const rowCells = [st];
-                let stationTotalLost = 0;
-                sortedClients.forEach((cl, idx) => {
-                    const cnt = cMap.get(cl) || 0;
-                    rowCells.push(cnt);
-                    stationTotalLost += cnt;
-                    colTotals[idx] += cnt;
-                });
-                rowCells.push(stationTotalLost);
-                grandTotalLost += stationTotalLost;
-                totalAoa.push(rowCells);
-            });
-
-            // Bottom Total row
-            totalAoa.push(["Total", ...colTotals, grandTotalLost]);
-
-            const wsTotal = XLSX.utils.aoa_to_sheet(totalAoa);
-
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "LostAppeal");
-            XLSX.utils.book_append_sheet(wb, wsTotal, "total");
             XLSX.utils.book_append_sheet(wb, wsBaw012, "BAW012");
             XLSX.utils.book_append_sheet(wb, wsPkgSep, "Package separation");
             XLSX.writeFile(wb, "LostAppeal.xlsx");
